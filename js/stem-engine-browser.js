@@ -105,10 +105,46 @@ function encodeWav(stereo, sampleRate) {
   return buffer;
 }
 
+const MODEL_CACHE_NAME = "frequency-deconstruction-model-v1";
+
 async function downloadModel(onProgress) {
-  onProgress({ phase: "DOWNLOADING DECONSTRUCTION MODEL", loaded: 0, total: 0, percent: 0 });
-  const response = await fetch(MODEL_URL, { cache: "force-cache" });
-  if (!response.ok) throw new Error("Could not download the deconstruction model. Please try again.");
+  const modelRequest = new Request(MODEL_URL, { mode: "cors" });
+  let response = null;
+  let savedCopy = false;
+
+  // Use an explicit Cache Storage entry. The browser's HTTP cache (even with
+  // force-cache) may evict a large model between songs or page visits.
+  if ("caches" in window) {
+    try {
+      const modelCache = await caches.open(MODEL_CACHE_NAME);
+      response = await modelCache.match(modelRequest);
+      savedCopy = Boolean(response);
+    } catch (error) {
+      console.warn("Saved model cache unavailable; downloading normally.", error);
+    }
+  }
+
+  if (savedCopy) {
+    onProgress({ phase: "LOADING SAVED AI MODEL", loaded: 0, total: 0, percent: 0 });
+  } else {
+    onProgress({ phase: "DOWNLOADING DECONSTRUCTION MODEL", loaded: 0, total: 0, percent: 0 });
+    response = await fetch(modelRequest, { cache: "default" });
+    if (!response.ok) throw new Error("Could not download the deconstruction model. Please try again.");
+
+    // Persist a clone while the original response is read for inference.
+    // Storage is best-effort: quota/eviction must never prevent this run.
+    if ("caches" in window) {
+      try {
+        const modelCache = await caches.open(MODEL_CACHE_NAME);
+        const copy = response.clone();
+        modelCache.put(modelRequest, copy).catch(error => {
+          console.warn("Could not save the AI model for next time.", error);
+        });
+      } catch (error) {
+        console.warn("Could not prepare persistent model storage.", error);
+      }
+    }
+  }
   const total = Number(response.headers.get("content-length")) || 0;
   if (!response.body?.getReader) {
     const buffer = await response.arrayBuffer();
