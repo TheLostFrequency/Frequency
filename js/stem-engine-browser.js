@@ -160,7 +160,7 @@ export async function separateFourStems(file, onProgress = () => {}) {
     name, [new Float32Array(total), new Float32Array(total)],
   ]));
   const weights = new Float32Array(total);
-  const window = makeWindow();
+  const synthesisWindow = makeWindow();
   const input = new Float32Array(CHANNELS * N_SAMPLES);
 
   for (let chunk = 0; chunk < chunks; chunk++) {
@@ -184,12 +184,12 @@ export async function separateFourStems(file, onProgress = () => {}) {
       for (let channel = 0; channel < CHANNELS; channel++) {
         const sourceOffset = stemOffset + channel * N_SAMPLES;
         for (let sample = 0; sample < chunkLength; sample++) {
-          destination[channel][start + sample] += separated[sourceOffset + sample] * window[sample];
+          destination[channel][start + sample] += separated[sourceOffset + sample] * synthesisWindow[sample];
         }
       }
     }
     for (let sample = 0; sample < chunkLength; sample++) {
-      weights[start + sample] += window[sample];
+      weights[start + sample] += synthesisWindow[sample];
     }
     // Let the browser paint progress and respond between model runs.
     await new Promise(resolve => setTimeout(resolve, 0));
