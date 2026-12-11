@@ -104,7 +104,7 @@ async function removeTemporaryUpload() {
   if (!temporaryStoragePath || !supabase) return;
   const path = temporaryStoragePath;
   temporaryStoragePath = null;
-  try { await supabase.storage.from('audio').remove([path]); } catch (error) { console.warn('Temporary STEM cleanup:', error); }
+  try { await supabase.storage.from('stem-temp').remove([path]); } catch (error) { console.warn('Temporary STEM cleanup:', error); }
 }
 async function clearSelection() {
   const previousJobToken = jobToken;
@@ -223,15 +223,15 @@ async function uploadLocalSource() {
   if (!supabase) throw new Error('Frequency storage is not available. Refresh and sign in again.');
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) throw new Error('Sign in to Frequency before using STEM Deconstruction.');
-  const path = `${userData.user.id}/stem-temp/${crypto.randomUUID()}-${safeFilename(selectedLocalFile.name)}`;
+  const path = `${userData.user.id}/${crypto.randomUUID()}-${safeFilename(selectedLocalFile.name)}`;
   temporaryStoragePath = path;
-  const { error: uploadError } = await supabase.storage.from('audio').upload(path, selectedLocalFile, {
+  const { error: uploadError } = await supabase.storage.from('stem-temp').upload(path, selectedLocalFile, {
     cacheControl: '60',
     contentType: selectedLocalFile.type || 'audio/mpeg',
     upsert: false,
   });
   if (uploadError) throw new Error(uploadError.message || 'Could not upload temporary audio for processing.');
-  const { data, error } = await supabase.storage.from('audio').createSignedUrl(path, 7200);
+  const { data, error } = await supabase.storage.from('stem-temp').createSignedUrl(path, 7200);
   if (error || !data?.signedUrl) throw new Error(error?.message || 'Could not prepare the temporary audio URL.');
   return data.signedUrl;
 }
@@ -492,6 +492,6 @@ document.querySelectorAll('[data-stem-download]').forEach(button => {
 window.addEventListener('beforeunload', () => {
   pollActive = false;
   if (temporaryStoragePath && supabase) {
-    supabase.storage.from('audio').remove([temporaryStoragePath]);
+    supabase.storage.from('stem-temp').remove([temporaryStoragePath]);
   }
 });
