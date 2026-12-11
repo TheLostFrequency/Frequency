@@ -152,10 +152,11 @@ Deno.serve(async (request) => {
       }
 
       if (statusData.status !== "COMPLETED") {
-        if (statusData.status === "FAILED" || statusData.status === "CANCELLED") {
-          await removeTemporaryUpload(job.path);
-        }
-        return json({ status: statusData.status || "IN_PROGRESS", logs: statusData.logs || [] });
+        return json({ status: statusData.status || "IN_PROGRESS", queuePosition: statusData.queue_position || null });
+      }
+      if (statusData.error || statusData.error_type) {
+        await removeTemporaryUpload(job.path);
+        return json({ status: "FAILED", error: statusData.error || statusData.error_type || "Audio separation failed." });
       }
 
       const resultResponse = await fetch(base, {
@@ -177,6 +178,18 @@ Deno.serve(async (request) => {
         return json({ error: "The separation service returned an incomplete set of four stems." }, 502);
       }
       return json({ status: "COMPLETED", stems });
+    }
+
+    if (action === "cancel") {
+      const job = await readSignedPayload(String(body.jobToken || ""), falKey);
+      if (job.uid !== user.id) return json({ error: "This processing session belongs to another account." }, 403);
+      const cancelResponse = await fetch(
+        "https://queue.fal.run/fal-ai/demucs/requests/" + encodeURIComponent(job.rid) + "/cancel",
+        { method: "PUT", headers: { Authorization: "Key " + falKey } },
+      );
+      const cancelData = await cancelResponse.json().catch(() => ({}));
+      await removeTemporaryUpload(job.path);
+      return json({ status: cancelData.status || "CANCEL_REQUESTED" });
     }
 
     return json({ error: "Unknown STEM action." }, 400);
