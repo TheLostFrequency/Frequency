@@ -293,7 +293,18 @@ async function startSeparation() {
     await loadSeparatedStems(stems);
   } catch (error) {
     console.error('Local STEM separation failed:', error);
-    setStatus(error.message || 'COULD NOT DECONSTRUCT AUDIO');
+    const message = error?.message || String(error) || 'Unknown processing error';
+    // Keep the real failure visible in the STEM panel instead of hiding it
+    // behind the generic TRY AGAIN button.
+    const progress = document.getElementById('stem-model-progress');
+    const heading = progress?.querySelector('strong');
+    const detail = document.getElementById('stem-model-progress-detail');
+    const fill = document.getElementById('stem-model-progress-fill');
+    if (progress) progress.hidden = false;
+    if (heading) heading.textContent = 'DECONSTRUCTION ERROR';
+    if (detail) detail.textContent = message.slice(0, 220);
+    if (fill) fill.style.width = '0%';
+    setStatus('DECONSTRUCTION FAILED / ' + message);
     if (processButton) {
       processButton.hidden = false;
       processButton.disabled = false;
