@@ -49,3 +49,10 @@ body:has(#room-profile.active-room) .facility-header {
 #room-collection .song-selector {
     box-shadow:none !important;
 }
+
+/* FREQUENCY // REMOVE THE OUTER LEFT/RIGHT ROOM FRAME LINES
+   Keep the architectural columns and lighting; remove only their thin edge strokes. */
+.facility-bg .facility-column {
+    border-left: 0 !important;
+    border-right: 0 !important;
+}
