@@ -60,3 +60,119 @@ body:has(#room-stem-maker.active-room) .facility-bg .facility-column {
     border: 0 !important;
     box-shadow: none !important;
 }
+
+/* STEM // COMPACT WORKSTATION LAYOUT
+   Keep the complete tool visible in the room on desktop without scrolling. */
+#room-stem-maker.stem-maker-room {
+    padding: 42px 24px 18px;
+    overflow: hidden;
+}
+#room-stem-maker .stem-maker-card {
+    width: min(660px, 100%);
+    max-height: 100%;
+    padding: 18px 22px;
+}
+#room-stem-maker .stem-maker-heading {
+    gap: 14px;
+    margin-bottom: 16px;
+}
+#room-stem-maker .stem-maker-heading h2 {
+    margin: 6px 0 5px;
+    font-size: clamp(20px, 2.4vw, 28px);
+}
+#room-stem-maker .stem-maker-heading p {
+    font-size: 8px;
+}
+#room-stem-maker .stem-library-picker {
+    gap: 7px;
+    margin-bottom: 12px;
+}
+#room-stem-maker .stem-library-picker select {
+    min-height: 40px;
+}
+#room-stem-maker .stem-source-divider {
+    margin: 12px 0;
+}
+#room-stem-maker .stem-drop-zone {
+    min-height: 116px;
+    gap: 8px;
+}
+#room-stem-maker .stem-upload-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+}
+#room-stem-maker .stem-output-preview {
+    margin-top: 16px;
+    padding: 10px 0;
+}
+#room-stem-maker .stem-output-list {
+    gap: 6px;
+    margin-top: 10px;
+}
+#room-stem-maker .stem-output-list span {
+    padding: 9px 6px;
+    font-size: 7px;
+}
+#room-stem-maker .stem-engine-status {
+    margin: 12px 0 10px;
+}
+#room-stem-maker .stem-process-button {
+    min-height: 38px;
+}
+#room-stem-maker .stem-maker-note {
+    margin-top: 9px;
+    font-size: 8px;
+    line-height: 1.4;
+}
+
+/* Short desktop windows get a second, tighter pass rather than a scrollbar. */
+@media (min-width: 721px) and (max-height: 780px) {
+    #room-stem-maker.stem-maker-room {
+        padding-top: 30px;
+        padding-bottom: 10px;
+    }
+    #room-stem-maker .stem-maker-card {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+    #room-stem-maker .stem-maker-heading {
+        margin-bottom: 11px;
+    }
+    #room-stem-maker .stem-drop-zone {
+        min-height: 92px;
+    }
+    #room-stem-maker .stem-output-preview {
+        margin-top: 11px;
+        padding: 7px 0;
+    }
+    #room-stem-maker .stem-engine-status {
+        margin: 8px 0;
+    }
+    #room-stem-maker .stem-maker-note {
+        margin-top: 6px;
+    }
+}
+
+/* On phones, retain natural vertical scrolling when the viewport is too short. */
+@media (max-width: 720px) {
+    #room-stem-maker.stem-maker-room {
+        padding: 52px 12px 28px;
+        overflow-y: auto;
+    }
+    #room-stem-maker .stem-maker-card {
+        width: 100%;
+        max-height: none;
+        padding: 16px 14px;
+        margin: 8px auto 20px;
+    }
+    #room-stem-maker .stem-maker-heading {
+        margin-bottom: 15px;
+    }
+    #room-stem-maker .stem-drop-zone {
+        min-height: 125px;
+    }
+    #room-stem-maker .stem-output-preview {
+        margin-top: 14px;
+    }
+}
