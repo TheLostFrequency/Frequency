@@ -11,6 +11,9 @@ const librarySelect = document.getElementById('stem-library-select');
 const processButton = document.getElementById('stem-process-button');
 const playButton = document.getElementById('stem-play-button');
 const canvas = document.getElementById('stem-wave-canvas');
+const actionDock = document.querySelector('.stem-engine-actions');
+// Portal the action dock to <body> so iOS scrolling containers cannot clip it.
+if (actionDock) document.body.appendChild(actionDock);
 
 const OUTPUTS = {
   VOCALS: { key: 'vocals', ring: 'stem-ring-vocals', filename: 'vocals' },
@@ -39,6 +42,7 @@ const formatSize = bytes => {
 const safeFilename = name => (name || 'audio').replace(/[^a-z0-9._-]+/gi, '_').slice(0, 90);
 
 function showStage() {
+  document.body.classList.add('stem-stage-active');
   if (sourcePicker) sourcePicker.hidden = true;
   if (stage) stage.hidden = false;
   document.querySelectorAll('[data-stem-output]').forEach(button => button.classList.remove('is-active'));
@@ -102,7 +106,7 @@ function stopPlayback() {
   playbackActive = false;
   selectedOutputs = new Set(['VOCALS', 'DRUMS', 'BASS', 'OTHER']);
   if (playButton) {
-    playButton.textContent = 'PLAY STEMS';
+    playButton.innerHTML = '<span aria-hidden="true">▶</span>';
     playButton.classList.remove('is-playing');
     playButton.disabled = !Object.keys(audioPlayers).length;
   }
@@ -138,6 +142,7 @@ async function clearSelection() {
   if (input) input.value = '';
   if (sourcePicker) sourcePicker.hidden = false;
   if (stage) stage.hidden = true;
+  document.body.classList.remove('stem-stage-active');
   if (processButton) {
     processButton.hidden = false;
     processButton.disabled = false;
