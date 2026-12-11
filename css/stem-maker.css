@@ -231,3 +231,15 @@
   .stem-deconstruction-stage{padding:0!important}
 }
 .stem-center-play:disabled{opacity:.32;cursor:not-allowed}
+
+
+/* Mobile controls: keep the main action low and reachable above Safari's toolbar. */
+@media(max-width:720px){
+  .stem-deconstruction-stage{padding-top:0!important;padding-bottom:88px!important}
+  .stem-engine-actions{position:fixed!important;left:14px!important;right:14px!important;top:auto!important;bottom:calc(108px + env(safe-area-inset-bottom))!important;inset-inline:14px!important;z-index:9999!important;width:auto!important;margin:0!important;padding:0!important;display:flex!important}
+  .stem-process-button{width:100%!important;min-height:50px!important;flex:1 1 auto!important}
+  .stem-center-play{display:grid!important;place-items:center!important;width:100%!important;height:100%!important;border:1px solid rgba(214,76,62,.85)!important;border-radius:50%!important;background:rgba(20,5,5,.92)!important;color:#f0c2bc!important;font-size:clamp(20px,5vw,30px)!important;box-shadow:0 0 16px rgba(190,50,40,.3)!important}
+  .stem-center-play span{display:block!important;color:inherit!important;font-size:inherit!important}
+  .stem-center-play:disabled{opacity:.7!important}
+  .stem-stage-footer{font-size:8px!important;line-height:1.6}
+}
