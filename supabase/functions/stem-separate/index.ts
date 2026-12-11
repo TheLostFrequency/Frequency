@@ -91,17 +91,17 @@ Deno.serve(async (request) => {
 
     const removeTemporaryUpload = async (path: string | null) => {
       if (path && path.startsWith(user.id + "/stem-temp/")) {
-        await admin.storage.from("audio").remove([path]);
+        await admin.storage.from("stem-temp").remove([path]);
       }
     };
 
     if (action === "submit") {
       const audioUrl = String(body.audioUrl || "");
       const storagePath = body.storagePath ? String(body.storagePath) : null;
-      if (!audioUrl.startsWith(supabaseUrl + "/storage/v1/object/sign/audio/")) {
+      if (![supabaseUrl + "/storage/v1/object/sign/audio/", supabaseUrl + "/storage/v1/object/sign/stem-temp/"].some(prefix => audioUrl.startsWith(prefix))) {
         return json({ error: "The selected audio source is not a valid private Frequency audio file." }, 400);
       }
-      if (storagePath && !storagePath.startsWith(user.id + "/stem-temp/")) {
+      if (storagePath && (!storagePath.startsWith(user.id + "/") || storagePath.includes("..") || storagePath.includes("\\"))) {
         return json({ error: "Invalid temporary upload path." }, 403);
       }
 
