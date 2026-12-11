@@ -306,3 +306,13 @@
     margin:0!important;display:block!important;pointer-events:auto!important;
   }
 }
+
+
+/* Visibility guard for the portaled mobile action: only show inside active STEM stage. */
+@media(max-width:720px){
+  #stem-process-button[hidden],
+  body:not(:has(#room-stem-maker.active-room)) #stem-process-button,
+  body:not(.stem-stage-active) #stem-process-button{
+    display:none!important;
+  }
+}
