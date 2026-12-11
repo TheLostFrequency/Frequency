@@ -116,12 +116,24 @@ async function downloadModel(onProgress) {
     return new Uint8Array(buffer);
   }
   const reader = response.body.getReader();
-  const chunks = [];
+  // When Content-Length is available, write directly into one buffer.
+  // Keeping an array of chunks and then copying them doubles peak download RAM.
+  let bytes = total ? new Uint8Array(total) : null;
+  const chunks = total ? null : [];
   let loaded = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    chunks.push(value);
+    if (bytes) {
+      if (loaded + value.byteLength > bytes.byteLength) {
+        const expanded = new Uint8Array(loaded + value.byteLength);
+        expanded.set(bytes.subarray(0, loaded));
+        bytes = expanded;
+      }
+      bytes.set(value, loaded);
+    } else {
+      chunks.push(value);
+    }
     loaded += value.byteLength;
     onProgress({
       phase: "DOWNLOADING DECONSTRUCTION MODEL",
@@ -130,11 +142,15 @@ async function downloadModel(onProgress) {
       percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : null
     });
   }
-  const bytes = new Uint8Array(loaded);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
+  if (!bytes) {
+    bytes = new Uint8Array(loaded);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+  } else if (loaded !== bytes.byteLength) {
+    bytes = bytes.slice(0, loaded);
   }
   onProgress({ phase: "MODEL DOWNLOAD COMPLETE", loaded, total: total || loaded, percent: 100 });
   return bytes;
@@ -148,14 +164,18 @@ async function getSession(onProgress) {
       ortRuntime = ort;
       // Multi-threaded WASM needs cross-origin isolation headers. Use one
       // thread when the static host does not provide those headers.
-      ort.env.wasm.numThreads = self.crossOriginIsolated
-        ? Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4))
-        : 1;
+      // Keep the WASM runtime single-threaded: mobile Safari can otherwise
+      // reserve several large linear memories for one model session.
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
       const modelBytes = await downloadModel(onProgress);
-      onProgress("MODEL DOWNLOADED / INITIALIZING AI ENGINE...");
+      onProgress("MODEL DOWNLOADED / INITIALIZING LOW-MEMORY AI ENGINE...");
       const session = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ["wasm"],
-        graphOptimizationLevel: "all",
+        executionMode: "sequential",
+        graphOptimizationLevel: "disabled",
+        enableCpuMemArena: false,
+        enableMemPattern: false,
       });
       onProgress("MODEL READY / STARTING DECONSTRUCTION...");
       return session;
