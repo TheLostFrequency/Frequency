@@ -39,13 +39,13 @@ The deployed endpoint should be:
 
 `https://nmiodppvxqpzfrideduv.supabase.co/functions/v1/stem-separate`
 
-The function checks the signed-in Frequency user, submits audio to fal.ai, checks queue progress, returns the four stem URLs, and deletes temporary local uploads from the separate private `stem-temp` bucket when processing completes or fails.
+The function checks the signed-in Frequency user, submits audio to fal.ai, checks queue progress, returns the four stem URLs, and deletes temporary local uploads from the separate private `stem-temp` bucket when processing completes, fails, or is cancelled.
 
 ## Privacy and Library separation
 
 - A device upload is temporarily placed in the separate private `stem-temp` bucket under the signed-in user's folder.
 - The upload is not placed in the Library `audio` bucket or inserted into the `tracks` table, so it never appears in the Frequency Library.
-- The Edge Function deletes the temporary storage object after the job completes or fails. Clearing the source or leaving the page also attempts cleanup.
+- The Edge Function deletes the temporary storage object after the job completes, fails, or is cancelled. Clearing the source or leaving the page also attempts cleanup.
 - fal request/response payload history is disabled for the inference request.
 - fal input/output file retention is requested for one hour. Download separated stems before the temporary result URLs expire.
 - The fal API key is only read by the Edge Function and is never exposed to the browser.
