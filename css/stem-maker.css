@@ -159,3 +159,39 @@
 .stem-deconstruction-stage:has(.stem-play-button.is-playing) .stem-engine-lamp{background:#d54b3e;box-shadow:0 0 13px rgba(230,65,51,.85)}
 .stem-output-select.is-active{box-shadow:inset 0 0 24px rgba(153,34,27,.08),0 0 12px rgba(160,37,29,.08)}
 @media(max-width:720px){.stem-engine-actions{margin:4px 0 13px}.stem-action-button{min-width:0;flex:1;min-height:40px;padding:0 10px;font-size:7px}.stem-action-button span{margin-left:6px}}
+
+
+/* Mobile compact fit — preserve the layout while reducing its footprint slightly */
+@media(max-width:720px){
+  .stem-maker-room.active-room{padding:10px 8px 18px}
+  .stem-deconstruction{padding:13px 10px;margin-bottom:12px}
+  .stem-topline{padding-bottom:11px;font-size:5.8px}
+  .stem-heading{margin:16px 0 15px;gap:10px}
+  .stem-kicker{font-size:7px}
+  .stem-heading h2{font-size:20px;letter-spacing:.13em}
+  .stem-heading p{font-size:10px}
+  .stem-heading-index{font-size:9px}
+  .stem-source-grid{gap:10px}
+  .stem-source-card{padding:12px}
+  .stem-card-heading{gap:10px;margin-bottom:12px}
+  .stem-step{width:26px;height:26px;font-size:8px}
+  .stem-card-heading strong{font-size:8px}
+  .stem-card-heading small{font-size:9px}
+  .stem-library-card select{height:42px;font-size:9px}
+  .stem-card-foot{margin-top:11px;font-size:6px}
+  .stem-drop-zone{min-height:66px;gap:10px}
+  .stem-upload-icon{width:28px;height:28px}
+  .stem-drop-zone strong{font-size:7px}
+  .stem-drop-zone small{font-size:9px}
+  .stem-stage-meta{padding:10px 12px;gap:10px}
+  .stem-stage-meta strong{font-size:9px}
+  .stem-stage-meta small{font-size:8px}
+  .stem-ring-console{gap:12px;padding:16px 0}
+  .stem-ring-graphic{width:min(82vw,330px)}
+  .stem-ring-labels{gap:6px}
+  .stem-ring-labels button{min-height:38px;padding:8px 6px}
+  .stem-ring-labels button strong{font-size:11px}
+  .stem-engine-actions{gap:8px;margin:3px 0 10px}
+  .stem-action-button{min-height:38px;padding:0 8px;font-size:6.5px;letter-spacing:.13em}
+  .stem-stage-footer{padding-top:10px;font-size:5.8px}
+}
