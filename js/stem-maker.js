@@ -108,7 +108,7 @@ function releaseAudio() {
     button.disabled = true;
     button.title = 'Available after separation';
   });
-  if (playButton) playButton.hidden = true;
+  if (playButton) { playButton.hidden = false; playButton.disabled = true; playButton.innerHTML = '<span aria-hidden="true">▶</span>'; playButton.classList.remove('is-playing'); }
 }
 async function clearSelection() {
   releaseAudio();
