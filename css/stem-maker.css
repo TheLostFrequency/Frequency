@@ -141,3 +141,21 @@
  .stem-output-select small{font-size:8px;letter-spacing:.025em}
  .stem-download-button{width:44px;min-height:68px}
 }
+
+
+/* Live separation controls and four independent stem analyzers */
+.stem-wave-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.stem-ring-core{z-index:2}
+.stem-ring-hit{z-index:4}
+.stem-engine-actions{display:flex;justify-content:center;gap:10px;margin:2px 0 15px}
+.stem-action-button{min-width:190px;min-height:42px;padding:0 19px;border:1px solid rgba(194,56,45,.48);background:linear-gradient(110deg,rgba(116,25,21,.22),rgba(10,10,11,.92));color:rgba(255,255,255,.86);font-size:8px;letter-spacing:.17em;cursor:pointer;transition:all .2s}
+.stem-action-button span{margin-left:12px;color:#c54b3e}
+.stem-action-button:hover:not(:disabled){border-color:rgba(220,76,62,.9);background:linear-gradient(110deg,rgba(145,32,26,.35),rgba(10,10,11,.95));box-shadow:0 0 22px rgba(165,39,31,.16);color:#fff}
+.stem-action-button:disabled{opacity:.4;cursor:wait}
+.stem-play-button{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.045)}
+.stem-play-button.is-playing{border-color:rgba(201,60,49,.8);background:rgba(150,35,28,.18)}
+.stem-stage-footer{min-height:24px}
+.stem-engine-lamp{transition:box-shadow .2s}
+.stem-deconstruction-stage:has(.stem-play-button.is-playing) .stem-engine-lamp{background:#d54b3e;box-shadow:0 0 13px rgba(230,65,51,.85)}
+.stem-output-select.is-active{box-shadow:inset 0 0 24px rgba(153,34,27,.08),0 0 12px rgba(160,37,29,.08)}
+@media(max-width:720px){.stem-engine-actions{margin:4px 0 13px}.stem-action-button{min-width:0;flex:1;min-height:40px;padding:0 10px;font-size:7px}.stem-action-button span{margin-left:6px}}
