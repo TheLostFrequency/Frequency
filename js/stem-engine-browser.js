@@ -62,22 +62,60 @@ function encodeWav(stereo, sampleRate) {
   return buffer;
 }
 
+async function downloadModel(onProgress) {
+  onProgress({ phase: "DOWNLOADING DECONSTRUCTION MODEL", loaded: 0, total: 0, percent: 0 });
+  const response = await fetch(MODEL_URL, { cache: "force-cache" });
+  if (!response.ok) throw new Error("Could not download the deconstruction model. Please try again.");
+  const total = Number(response.headers.get("content-length")) || 0;
+  if (!response.body?.getReader) {
+    const buffer = await response.arrayBuffer();
+    onProgress({ phase: "MODEL DOWNLOAD COMPLETE", loaded: buffer.byteLength, total: total || buffer.byteLength, percent: 100 });
+    return new Uint8Array(buffer);
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress({
+      phase: "DOWNLOADING DECONSTRUCTION MODEL",
+      loaded,
+      total,
+      percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : null
+    });
+  }
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  onProgress({ phase: "MODEL DOWNLOAD COMPLETE", loaded, total: total || loaded, percent: 100 });
+  return bytes;
+}
+
 async function getSession(onProgress) {
   if (!sessionPromise) {
     sessionPromise = (async () => {
       onProgress("LOADING AUDIO ENGINE...");
       const ort = await loadOrt();
       ortRuntime = ort;
-      onProgress("LOADING DECONSTRUCTION MODEL / FIRST LOAD IS ABOUT 166 MB...");
       // Multi-threaded WASM needs cross-origin isolation headers. Use one
       // thread when the static host does not provide those headers.
       ort.env.wasm.numThreads = self.crossOriginIsolated
         ? Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4))
         : 1;
-      return await ort.InferenceSession.create(MODEL_URL, {
+      const modelBytes = await downloadModel(onProgress);
+      onProgress("MODEL DOWNLOADED / INITIALIZING AI ENGINE...");
+      const session = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ["wasm"],
         graphOptimizationLevel: "all",
       });
+      onProgress("MODEL READY / STARTING DECONSTRUCTION...");
+      return session;
     })().catch(error => {
       sessionPromise = null;
       throw error;
