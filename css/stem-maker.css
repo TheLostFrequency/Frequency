@@ -104,3 +104,23 @@
 .stem-download-button:not(:disabled){cursor:pointer}
 .stem-download-button:not(:disabled):hover{border-color:rgba(190,55,44,.75);background:rgba(150,35,28,.18);color:#fff}
 @media(max-width:720px){.stem-output-list{grid-template-columns:1fr;gap:8px}.stem-output-row{grid-template-columns:minmax(0,1fr)46px;gap:8px}.stem-output-select{grid-template-columns:36px minmax(0,1fr);gap:9px;min-height:66px;padding:9px 11px}.stem-output-select>strong{font-size:19px}.stem-download-button{width:46px;height:46px}.stem-download-button svg{width:25px;height:25px}}
+
+
+/* Output bay — numbered stem names with individual download controls */
+.stem-output-list{display:grid;gap:10px;width:100%;min-width:0}
+.stem-output-row{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:stretch;min-width:0}
+.stem-output-select{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:14px;min-width:0;min-height:76px;padding:13px 15px;text-align:left;border:1px solid rgba(255,255,255,.12);background:linear-gradient(110deg,rgba(255,255,255,.035),rgba(0,0,0,.28));color:#eee;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.stem-output-select:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent;transition:background .2s,box-shadow .2s}
+.stem-output-select>strong{font-size:19px;line-height:1;color:#b63b31;font-weight:600;letter-spacing:.02em}
+.stem-output-select>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.stem-output-select b{font-size:clamp(11px,1.15vw,14px);font-weight:600;letter-spacing:.13em;color:rgba(255,255,255,.88)}
+.stem-output-select small{font-size:9px;letter-spacing:.1em;color:rgba(255,255,255,.36)}
+.stem-output-select:hover,.stem-output-select.is-active{border-color:rgba(191,54,43,.62);background:linear-gradient(110deg,rgba(134,31,25,.17),rgba(0,0,0,.35));box-shadow:inset 0 0 24px rgba(153,34,27,.07)}
+.stem-output-select:hover:before,.stem-output-select.is-active:before{background:#b83a30;box-shadow:0 0 12px rgba(202,52,41,.65)}
+.stem-output-select.is-active b{color:#fff}
+.stem-download-button{display:grid;place-items:center;width:54px;min-height:76px;padding:0;border:1px solid rgba(255,255,255,.13);background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.015));color:#d7d7d7;cursor:pointer;transition:border-color .2s,background .2s,color .2s,box-shadow .2s}
+.stem-download-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.stem-download-button:not(:disabled):hover{border-color:rgba(202,63,50,.8);background:rgba(154,37,30,.18);color:#fff;box-shadow:0 0 18px rgba(169,40,32,.16)}
+.stem-download-button:disabled{cursor:not-allowed;color:rgba(255,255,255,.2);border-color:rgba(255,255,255,.07);background:rgba(255,255,255,.018)}
+.stem-output-select:focus-visible,.stem-download-button:focus-visible{outline:1px solid #c4473c;outline-offset:3px}
+@media(max-width:720px){.stem-output-list{grid-template-columns:1fr 1fr;gap:8px}.stem-output-row{grid-template-columns:minmax(0,1fr) 42px;gap:6px}.stem-output-select{grid-template-columns:30px minmax(0,1fr);gap:8px;min-height:65px;padding:9px 8px}.stem-output-select>strong{font-size:15px}.stem-output-select b{font-size:9px;letter-spacing:.09em}.stem-output-select small{font-size:7px}.stem-download-button{width:42px;min-height:65px}.stem-download-button svg{width:19px;height:19px}}
