@@ -1,4 +1,3 @@
-import { supabase } from './supabaseClient.js';
 import { separateFourStems } from './stem-engine-browser.js';
 
 /* FREQUENCY // DECONSTRUCTION — private, temporary four-stem processing */
@@ -25,9 +24,6 @@ const OUTPUT_ORDER = ['OTHER', 'BASS', 'DRUMS', 'VOCALS'];
 
 let selectedLibraryTrack = null;
 let selectedLocalFile = null;
-let temporaryStoragePath = null;
-let jobToken = null;
-let pollActive = false;
 let selectedOutput = 'VOCALS';
 let soloOutput = null;
 let audioPlayers = {};
@@ -37,7 +33,6 @@ let analysers = {};
 let animationFrame = null;
 let playbackActive = false;
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const formatSize = bytes => {
   if (!Number.isFinite(bytes)) return '';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -101,17 +96,7 @@ function releaseAudio() {
   });
   if (playButton) playButton.hidden = true;
 }
-async function removeTemporaryUpload() {
-  if (!temporaryStoragePath || !supabase) return;
-  const path = temporaryStoragePath;
-  temporaryStoragePath = null;
-  try { await supabase.storage.from('stem-temp').remove([path]); } catch (error) { console.warn('Temporary STEM cleanup:', error); }
-}
 async function clearSelection() {
-  const previousJobToken = jobToken;
-  pollActive = false;
-  jobToken = null;
-  // Browser-local processing has no remote job to cancel.
   releaseAudio();
   selectedLibraryTrack = null;
   selectedLocalFile = null;
@@ -169,8 +154,6 @@ renderLibrary();
 
 function showFile(file) {
   if (!file) return;
-  pollActive = false;
-  jobToken = null;
   const looksLikeAudio = (file.type || '').startsWith('audio/') || /\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(file.name);
   if (!looksLikeAudio) {
     setStatus('UNSUPPORTED FILE / SELECT AN AUDIO FILE');
@@ -398,7 +381,7 @@ document.querySelectorAll('[data-stem-download]').forEach(button => {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = (nameOutput.textContent || 'frequency-track').replace(/\.[^.]+$/, '') + '-' + OUTPUTS[output].filename + '.mp3';
+      anchor.download = (nameOutput.textContent || 'frequency-track').replace(/\.[^.]+$/, '') + '-' + OUTPUTS[output].filename + '.wav';
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
