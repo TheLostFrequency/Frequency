@@ -86,7 +86,7 @@ function setStatus(message) {
     if (status) status.textContent = percent === null
       ? message.phase + ' / ' + loaded + ' MB DOWNLOADED'
       : message.phase + ' / ' + percent + '%';
-    if (fill) fill.style.width = (percent === null ? 0 : percent) + '%';
+    if (fill) fill.style.width = (percent === null ? '35%' : percent + '%');
     if (detail) detail.textContent = total
       ? loaded + ' MB / ' + total + ' MB'
       : loaded + ' MB DOWNLOADED';
