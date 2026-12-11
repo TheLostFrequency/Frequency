@@ -218,7 +218,7 @@
 
 /* Mobile action dock: keep DECONSTRUCT reachable above the iPhone safe area. */
 @media(max-width:720px){
-  .stem-deconstruction-stage{padding-bottom:82px}
-  .stem-engine-actions{position:fixed!important;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));top:auto!important;z-index:9999;margin:0!important;padding:0!important;display:flex;width:auto;}
+  .stem-deconstruction-stage{padding-top:68px;padding-bottom:12px}
+  .stem-engine-actions{position:fixed!important;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 78px)!important;bottom:auto!important;z-index:9999;margin:0!important;padding:0!important;display:flex;width:auto;}
   .stem-process-button{display:block!important;width:100%!important;min-height:52px!important;flex:1!important;background:linear-gradient(110deg,rgba(142,31,25,.96),rgba(10,10,11,.98))!important;border:1px solid rgba(214,76,62,.9)!important;box-shadow:0 8px 24px rgba(0,0,0,.72)!important;font-size:9px!important;}
 }
