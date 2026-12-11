@@ -87,3 +87,20 @@
 .stem-ring-labels button{display:flex;align-items:center;justify-content:center;min-height:42px;padding:10px;border:1px solid rgba(255,255,255,.1)}
 .stem-ring-labels button strong{font-size:12px;letter-spacing:.2em;font-weight:500;color:rgba(225,225,225,.78)}
 .stem-ring-labels button:hover strong,.stem-ring-labels button.is-active strong{color:#fff}
+
+
+/* Four stem output rows with individual download controls */
+.stem-output-list{display:grid;gap:11px;min-width:0}
+.stem-output-row{display:grid;grid-template-columns:minmax(0,1fr)54px;gap:14px;align-items:center;min-width:0}
+.stem-output-select{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:14px;min-width:0;min-height:78px;padding:12px 18px;text-align:left;border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.018);color:#eee;cursor:pointer;transition:border-color .2s,background .2s}
+.stem-output-select>strong{color:#b43a31;font-size:23px;font-weight:600;letter-spacing:-.04em}
+.stem-output-select>span{display:grid;gap:5px;min-width:0}
+.stem-output-select b{font-size:clamp(12px,1.2vw,16px);font-weight:600;letter-spacing:.13em;color:rgba(255,255,255,.88)}
+.stem-output-select small{font-size:clamp(9px,.9vw,12px);font-weight:600;letter-spacing:.09em;color:rgba(255,255,255,.42)}
+.stem-output-select:hover,.stem-output-select.is-active{border-color:rgba(190,55,44,.7);background:rgba(150,35,28,.09)}
+.stem-download-button{width:54px;height:54px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.12);color:#f2f2f2;transition:.2s}
+.stem-download-button svg{width:29px;height:29px}
+.stem-download-button:disabled{opacity:.52;cursor:not-allowed}
+.stem-download-button:not(:disabled){cursor:pointer}
+.stem-download-button:not(:disabled):hover{border-color:rgba(190,55,44,.75);background:rgba(150,35,28,.18);color:#fff}
+@media(max-width:720px){.stem-output-list{grid-template-columns:1fr;gap:8px}.stem-output-row{grid-template-columns:minmax(0,1fr)46px;gap:8px}.stem-output-select{grid-template-columns:36px minmax(0,1fr);gap:9px;min-height:66px;padding:9px 11px}.stem-output-select>strong{font-size:19px}.stem-download-button{width:46px;height:46px}.stem-download-button svg{width:25px;height:25px}}
