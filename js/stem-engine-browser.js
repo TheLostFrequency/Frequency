@@ -1,5 +1,3 @@
-import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs";
-
 // FREQUENCY // DECONSTRUCTION — local browser inference.
 // Audio is processed on the visitor's device; it is never uploaded.
 const MODEL_URL = "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx";
@@ -12,6 +10,15 @@ const CHANNELS = 2;
 const STEM_NAMES = ["drums", "bass", "other", "vocals"];
 
 let sessionPromise = null;
+let ortPromise = null;
+
+async function loadOrt() {
+  if (!ortPromise) {
+    ortPromise = import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs")
+      .catch(error => { ortPromise = null; throw error; });
+  }
+  return await ortPromise;
+}
 
 function makeWindow() {
   const window = new Float32Array(N_SAMPLES).fill(1);
@@ -57,6 +64,8 @@ function encodeWav(stereo, sampleRate) {
 async function getSession(onProgress) {
   if (!sessionPromise) {
     sessionPromise = (async () => {
+      onProgress("LOADING AUDIO ENGINE...");
+      const ort = await loadOrt();
       onProgress("LOADING DECONSTRUCTION MODEL / FIRST LOAD IS ABOUT 166 MB...");
       // Multi-threaded WASM needs cross-origin isolation headers. Use one
       // thread when the static host does not provide those headers.
