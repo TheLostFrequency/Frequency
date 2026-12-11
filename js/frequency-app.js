@@ -77,6 +77,19 @@ async function hydrateCovers(tracks) {
 
 const cover = track => track?._coverUrl || 'assets/default-art.jpg';
 
+window.frequencyStemLibrary = {
+    getTracks: () => playlist.map(track => ({
+        id: track.id, title: track.title || 'Untitled',
+        artist: track.artist || 'Unknown Artist', coverUrl: cover(track)
+    })),
+    getTrack: async id => {
+        const track = playlist.find(item => String(item.id) === String(id));
+        if (!track) return null;
+        const audioUrl = await signedUrl('audio', track.audio_path);
+        return audioUrl ? { id: track.id, title: track.title || 'Untitled', artist: track.artist || 'Unknown Artist', audioUrl } : null;
+    }
+};
+
 function toast(message) {
     const element = $('toast');
     element.textContent = message;
@@ -1127,6 +1140,7 @@ async function load() {
     // Make the music list usable immediately. Cover art and receiver polling
     // are secondary work and must not block the first playable signal.
     playlist = (data || []).map(track => ({ ...track, _coverUrl: 'assets/default-art.jpg' }));
+    window.dispatchEvent(new CustomEvent('frequency:stem-library-updated'));
     currentIndex = Math.min(currentIndex, Math.max(0, playlist.length - 1));
 
     if (playlist.length) {
@@ -1154,6 +1168,7 @@ async function load() {
 
 function renderEmpty() {
     playlist = [];
+    window.dispatchEvent(new CustomEvent('frequency:stem-library-updated'));
     currentIndex = 0;
     $('current-album-art').src = 'assets/default-art.jpg';
     $('player-thumb').src = 'assets/default-art.jpg';
