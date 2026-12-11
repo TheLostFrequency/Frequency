@@ -63,10 +63,6 @@ function setSelectedOutput(output) {
   document.querySelectorAll('.stem-ring').forEach(ring => {
     ring.classList.toggle('is-active', ring.classList.contains(config.ring));
   });
-  if (playbackActive) {
-    soloOutput = output;
-    Object.entries(audioPlayers).forEach(([key, audio]) => audio.muted = key !== output);
-  }
 }
 function stopPlayback() {
   Object.values(audioPlayers).forEach(audio => {
@@ -152,6 +148,7 @@ librarySelect?.addEventListener('change', async () => {
   const id = librarySelect.value;
   if (!id) { await clearSelection(); return; }
   await clearSelection();
+  if (librarySelect) librarySelect.value = id;
   if (input) input.value = '';
   setStatus('ACCESSING FREQUENCY LIBRARY...');
   const track = await window.frequencyStemLibrary?.getTrack?.(id);
@@ -170,6 +167,7 @@ renderLibrary();
 
 function showFile(file) {
   if (!file) return;
+  removeTemporaryUpload();
   const looksLikeAudio = (file.type || '').startsWith('audio/') || /\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(file.name);
   if (!looksLikeAudio) {
     setStatus('UNSUPPORTED FILE / SELECT AN AUDIO FILE');
@@ -433,14 +431,19 @@ async function playStems() {
 }
 playButton?.addEventListener('click', playStems);
 
-document.querySelectorAll('.stem-output-select').forEach(button => {
+document.querySelectorAll('[data-stem-output]').forEach(button => {
   button.addEventListener('click', () => {
     const output = button.dataset.stemOutput;
+    const wasSelected = selectedOutput === output;
     setSelectedOutput(output);
-    if (!playbackActive) soloOutput = output;
-    setStatus(playbackActive
-      ? output + ' ISOLATED / OTHER STEMS MUTED'
-      : output + ' SELECTED / READY TO AUDITION');
+    soloOutput = wasSelected && soloOutput === output ? null : output;
+    if (playbackActive) {
+      Object.entries(audioPlayers).forEach(([key, audio]) => audio.muted = soloOutput ? key !== soloOutput : false);
+    }
+    if (playButton) playButton.textContent = soloOutput ? 'PLAY ' + soloOutput + ' ONLY' : 'PLAY ALL STEMS';
+    setStatus(soloOutput
+      ? output + ' ISOLATED / OTHER CHANNELS MUTED'
+      : 'ALL FOUR CHANNELS READY / PLAY IN SYNC');
   });
 });
 
