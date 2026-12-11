@@ -167,6 +167,8 @@ renderLibrary();
 
 function showFile(file) {
   if (!file) return;
+  pollActive = false;
+  jobToken = null;
   removeTemporaryUpload();
   const looksLikeAudio = (file.type || '').startsWith('audio/') || /\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(file.name);
   if (!looksLikeAudio) {
