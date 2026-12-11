@@ -195,3 +195,15 @@
   .stem-action-button{min-height:38px;padding:0 8px;font-size:6.5px;letter-spacing:.13em}
   .stem-stage-footer{padding-top:10px;font-size:5.8px}
 }
+
+
+/* Center transport + multi-select stem toggles */
+.stem-ring-core{z-index:6;pointer-events:none}
+.stem-center-play{pointer-events:auto;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:50%;background:transparent;color:#e7aaa3;cursor:pointer;font-size:clamp(17px,2.5vw,27px);transition:color .18s,transform .18s,text-shadow .18s}
+.stem-center-play:hover:not(:disabled){color:#fff;text-shadow:0 0 15px rgba(222,65,49,.9);transform:scale(1.08)}
+.stem-center-play:disabled{opacity:.35;cursor:not-allowed}
+.stem-center-play[hidden]{display:none}
+.stem-output-select{position:relative}
+.stem-output-select:after{content:"";position:absolute;right:9px;top:9px;width:8px;height:8px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:transparent}
+.stem-output-select.is-active:after{border-color:#d65346;background:#d65346;box-shadow:0 0 8px rgba(220,70,55,.7)}
+.stem-ring-hit.is-active{filter:drop-shadow(0 0 5px rgba(230,70,55,.8))}
