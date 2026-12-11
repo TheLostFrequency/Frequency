@@ -316,3 +316,42 @@
     display:none!important;
   }
 }
+
+
+/* Compact iPhone composition: keep the player and all four stems in one viewport. */
+@media(max-width:720px){
+  .stem-maker-room.active-room{padding:5px 6px 8px!important;overflow-y:auto}
+  .stem-deconstruction{padding:9px 9px 8px!important;margin:0 auto 6px!important}
+  .stem-topline{padding-bottom:7px!important;font-size:5.5px!important}
+  .stem-heading{margin:9px 0 9px!important;gap:6px}
+  .stem-heading h2{font-size:18px!important;margin:3px 0!important}
+  .stem-heading p{font-size:9px!important}
+  .stem-stage-meta{padding:7px 9px!important;gap:6px}
+  .stem-stage-meta strong{font-size:8px!important}
+  .stem-stage-meta small{font-size:7px!important}
+  .stem-clear-button{padding:5px!important;font-size:6px!important}
+  .stem-engine-actions{margin:5px 0 6px!important}
+  .stem-deconstruction-stage{padding:0 0 4px!important}
+  .stem-ring-console{
+    display:grid!important;
+    grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr)!important;
+    align-items:center!important;
+    gap:8px!important;
+    padding:5px 0 7px!important;
+  }
+  .stem-ring-graphic{width:100%!important;max-width:190px!important;aspect-ratio:1}
+  .stem-output-list{grid-template-columns:1fr!important;gap:5px!important}
+  .stem-output-row{grid-template-columns:minmax(0,1fr) 32px!important;gap:4px!important}
+  .stem-output-select{
+    grid-template-columns:23px minmax(0,1fr)!important;
+    gap:5px!important;min-height:39px!important;padding:5px 6px!important;
+  }
+  .stem-output-select>strong{font-size:12px!important}
+  .stem-output-select b{font-size:8px!important;letter-spacing:.05em!important}
+  .stem-output-select small{font-size:6px!important;letter-spacing:0!important}
+  .stem-download-button{width:32px!important;min-height:39px!important}
+  .stem-download-button svg{width:16px!important;height:16px!important}
+  .stem-stage-footer{padding-top:6px!important;font-size:5px!important;line-height:1.3!important}
+  .stem-local-note{font-size:5px!important}
+  .stem-model-progress{margin:5px 0 7px!important;padding:7px!important}
+}
