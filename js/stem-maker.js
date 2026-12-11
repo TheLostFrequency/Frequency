@@ -305,6 +305,7 @@ async function pollSeparation(token) {
     }
     if (data.status === 'COMPLETED') {
       pollActive = false;
+      jobToken = null;
       await loadSeparatedStems(data.stems);
       return;
     }
@@ -491,6 +492,11 @@ document.querySelectorAll('[data-stem-download]').forEach(button => {
 
 window.addEventListener('beforeunload', () => {
   pollActive = false;
+  if (jobToken && supabase) {
+    supabase.functions.invoke('stem-separate', {
+      body: { action: 'cancel', jobToken },
+    });
+  }
   if (temporaryStoragePath && supabase) {
     supabase.storage.from('stem-temp').remove([temporaryStoragePath]);
   }
