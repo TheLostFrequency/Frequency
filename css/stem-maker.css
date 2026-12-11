@@ -296,3 +296,13 @@
  body.stem-stage-active .stem-engine-actions{display:flex!important;pointer-events:none!important}
  body.stem-stage-active .stem-process-button{pointer-events:auto!important;display:block!important;width:100%!important;min-height:52px!important;margin:0!important;flex:1 1 auto!important;background:linear-gradient(110deg,rgba(142,31,25,.98),rgba(10,10,11,.98))!important;border:1px solid rgba(214,76,62,.9)!important;box-shadow:0 8px 24px rgba(0,0,0,.72)!important}
 }
+
+/* Phone fix: the action button itself is portaled to body and pinned to the viewport. */
+@media(max-width:720px){
+  body.stem-stage-active #stem-process-button:not([hidden]){
+    position:fixed!important;left:14px!important;right:14px!important;
+    top:auto!important;bottom:calc(108px + env(safe-area-inset-bottom))!important;
+    z-index:100000!important;width:auto!important;min-height:52px!important;
+    margin:0!important;display:block!important;pointer-events:auto!important;
+  }
+}
