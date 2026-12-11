@@ -17,6 +17,23 @@ if (processButton && isPhoneLayout) {
   document.body.appendChild(processButton);
   processButton.hidden = true;
   Object.entries({position:'fixed',left:'14px',right:'14px',bottom:'calc(108px + env(safe-area-inset-bottom))',top:'auto',zIndex:'100000',width:'auto',margin:'0',pointerEvents:'auto'}).forEach(([key,value]) => processButton.style.setProperty(key.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), value, 'important'));
+
+  // The button lives under <body> on phones, so explicitly follow tab navigation.
+  const stemRoom = document.getElementById('room-stem-maker');
+  const syncStemDockVisibility = () => {
+    const roomIsActive = !!stemRoom?.classList.contains('active-room');
+    const sourceIsReady = !!stage && !stage.hidden;
+    const shouldShow = roomIsActive && sourceIsReady;
+    document.body.classList.toggle('stem-stage-active', shouldShow);
+    processButton.hidden = !shouldShow;
+  };
+  if (stemRoom && window.MutationObserver) {
+    new MutationObserver(syncStemDockVisibility).observe(stemRoom, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+  syncStemDockVisibility();
 }
 
 const OUTPUTS = {
