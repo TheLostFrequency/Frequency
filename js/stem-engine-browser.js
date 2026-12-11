@@ -111,6 +111,7 @@ async function downloadModel(onProgress) {
   const modelRequest = new Request(MODEL_URL, { mode: "cors" });
   let response = null;
   let savedCopy = false;
+  let cacheWritePromise = null;
 
   // Use an explicit Cache Storage entry. The browser's HTTP cache (even with
   // force-cache) may evict a large model between songs or page visits.
@@ -137,7 +138,7 @@ async function downloadModel(onProgress) {
       try {
         const modelCache = await caches.open(MODEL_CACHE_NAME);
         const copy = response.clone();
-        modelCache.put(modelRequest, copy).catch(error => {
+        cacheWritePromise = modelCache.put(modelRequest, copy).catch(error => {
           console.warn("Could not save the AI model for next time.", error);
         });
       } catch (error) {
@@ -188,7 +189,11 @@ async function downloadModel(onProgress) {
   } else if (loaded !== bytes.byteLength) {
     bytes = bytes.slice(0, loaded);
   }
-  onProgress({ phase: "MODEL DOWNLOAD COMPLETE", loaded, total: total || loaded, percent: 100 });
+  if (cacheWritePromise) {
+    onProgress({ phase: "SAVING AI MODEL FOR NEXT TIME", loaded, total: total || loaded, percent: 100 });
+    await cacheWritePromise;
+  }
+  onProgress({ phase: savedCopy ? "SAVED AI MODEL LOADED" : "MODEL DOWNLOAD COMPLETE", loaded, total: total || loaded, percent: 100 });
   return bytes;
 }
 
