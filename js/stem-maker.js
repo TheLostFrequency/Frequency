@@ -13,7 +13,17 @@ const playButton = document.getElementById('stem-play-button');
 const canvas = document.getElementById('stem-wave-canvas');
 const actionDock = document.querySelector('.stem-engine-actions');
 // Portal the action dock to <body> so iOS scrolling containers cannot clip it.
-if (actionDock) document.body.appendChild(actionDock);
+if (actionDock) {
+  document.body.appendChild(actionDock);
+  actionDock.style.setProperty('position','fixed','important');
+  actionDock.style.setProperty('left','14px','important');
+  actionDock.style.setProperty('right','14px','important');
+  actionDock.style.setProperty('bottom','calc(92px + env(safe-area-inset-bottom))','important');
+  actionDock.style.setProperty('top','auto','important');
+  actionDock.style.setProperty('z-index','100000','important');
+  actionDock.style.setProperty('width','auto','important');
+  actionDock.style.setProperty('margin','0','important');
+}
 
 const OUTPUTS = {
   VOCALS: { key: 'vocals', ring: 'stem-ring-vocals', filename: 'vocals' },
