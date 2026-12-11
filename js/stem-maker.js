@@ -47,7 +47,27 @@ function showStage() {
   syncOutputSelection();
 }
 function setStatus(message) {
+  const progress = document.getElementById('stem-model-progress');
+  const fill = document.getElementById('stem-model-progress-fill');
+  const detail = document.getElementById('stem-model-progress-detail');
+  if (message && typeof message === 'object') {
+    if (progress) progress.hidden = false;
+    const loaded = (message.loaded / (1024 * 1024)).toFixed(1);
+    const total = message.total ? (message.total / (1024 * 1024)).toFixed(1) : null;
+    const percent = Number.isFinite(message.percent) ? message.percent : null;
+    if (status) status.textContent = percent === null
+      ? message.phase + ' / ' + loaded + ' MB DOWNLOADED'
+      : message.phase + ' / ' + percent + '%';
+    if (fill) fill.style.width = (percent === null ? 0 : percent) + '%';
+    if (detail) detail.textContent = total
+      ? loaded + ' MB / ' + total + ' MB'
+      : loaded + ' MB DOWNLOADED';
+    return;
+  }
   if (status) status.textContent = message;
+  if (progress && /MODEL READY|FOUR STEMS READY|COULD NOT|FAILED|TRY AGAIN/i.test(String(message))) {
+    progress.hidden = true;
+  }
 }
 function syncOutputSelection() {
   document.querySelectorAll('.stem-output-select, .stem-ring-hit').forEach(button => {
