@@ -58,3 +58,25 @@
 .stem-local-note{margin-left:auto;color:rgba(255,255,255,.25);font-size:6px}
 @media(max-width:720px){.stem-maker-room.active-room{display:block;padding:14px 10px 25px;overflow-y:auto}.stem-deconstruction{padding:15px 12px;margin:0 auto 16px}.stem-topline{font-size:6px;letter-spacing:.11em}.stem-heading{margin:19px 0}.stem-heading h2{font-size:22px}.stem-source-grid{grid-template-columns:1fr}.stem-source-card{padding:14px}.stem-ring-console{grid-template-columns:1fr;gap:15px;padding:20px 0}.stem-ring-graphic{width:min(88vw,360px)}.stem-ring-labels{grid-template-columns:1fr 1fr}.stem-ring-labels button{padding:9px 8px}.stem-stage-footer{flex-wrap:wrap;font-size:6px}.stem-local-note{width:100%;margin:2px 0 0 15px}.stem-stage-meta{align-items:flex-start}.stem-clear-button{font-size:7px}}
 @media(min-width:721px) and (max-height:760px){.stem-maker-room.active-room{padding-top:8px;padding-bottom:8px}.stem-deconstruction{padding:14px 22px}.stem-heading{margin:14px 0}.stem-ring-console{padding:14px 5% 12px}.stem-ring-graphic{width:min(100%,350px)}}
+
+
+/* V3 ring refinement: four distinct, evenly spaced output tracks */
+.stem-ring-other{width:100%;height:100%;background:transparent}
+.stem-ring-bass{width:78%;height:78%;background:transparent}
+.stem-ring-drums{width:56%;height:56%;background:transparent}
+.stem-ring-vocals{width:34%;height:34%;background:transparent}
+.stem-ring:before{background:repeating-conic-gradient(from -90deg,rgba(201,57,43,.9) 0deg .55deg,transparent .55deg 1.8deg);mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%);opacity:.82}
+.stem-ring:after{border-color:rgba(190,49,37,.32);box-shadow:0 0 12px rgba(190,49,37,.09),inset 0 0 10px rgba(190,49,37,.035)}
+.stem-ring span{position:absolute;z-index:2;top:2%;left:50%;transform:translate(-50%,-50%);padding:4px 6px;background:rgba(4,4,5,.88);font-size:7px;letter-spacing:.15em;color:rgba(226,103,86,.9);white-space:nowrap}
+.stem-ring-bass span{top:50%;left:98%;transform:translate(-50%,-50%)}
+.stem-ring-drums span{top:98%;left:50%;transform:translate(-50%,-50%)}
+.stem-ring-vocals span{top:50%;left:2%;transform:translate(-50%,-50%)}
+.stem-ring-core{width:18%;height:18%;border-color:rgba(191,49,37,.48)}
+.stem-ring-core strong{font-size:clamp(22px,3vw,34px)}
+.stem-ring.is-active:before{opacity:1;filter:drop-shadow(0 0 5px rgba(222,65,49,.8))}
+.stem-ring.is-active:after{border-color:rgba(235,81,64,.9);box-shadow:0 0 24px rgba(210,48,36,.28),inset 0 0 15px rgba(210,48,36,.1)}
+.stem-ring-hit-other{width:100%;height:100%;mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%)}
+.stem-ring-hit-bass{width:78%;height:78%;mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%)}
+.stem-ring-hit-drums{width:56%;height:56%;mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%)}
+.stem-ring-hit-vocals{width:34%;height:34%;mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%)}
+@media(max-width:720px){.stem-ring-core{width:20%;height:20%}.stem-ring span{font-size:6px;padding:3px 4px}}
