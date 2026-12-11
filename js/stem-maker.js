@@ -1,13 +1,16 @@
-/* FREQUENCY // STEM MAKER — LOCAL FILE PICKER */
+/* FREQUENCY // DECONSTRUCTION — LOCAL STEM SOURCE PICKER
+   Device uploads stay in browser memory only. This module never uploads them to the vault. */
 const input = document.getElementById('stem-audio-file');
 const dropZone = document.getElementById('stem-drop-zone');
-const details = document.getElementById('stem-file-details');
+const sourcePicker = document.getElementById('stem-source-picker');
+const stage = document.getElementById('stem-deconstruction-stage');
 const nameOutput = document.getElementById('stem-file-name');
 const metaOutput = document.getElementById('stem-file-meta');
 const status = document.getElementById('stem-engine-status');
 const clearButton = document.getElementById('stem-file-clear');
 const librarySelect = document.getElementById('stem-library-select');
 let selectedLibraryTrack = null;
+let selectedLocalFile = null;
 
 const formatSize = bytes => {
   if (!Number.isFinite(bytes)) return '';
@@ -15,12 +18,19 @@ const formatSize = bytes => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+function showStage() {
+  if (sourcePicker) sourcePicker.hidden = true;
+  if (stage) stage.hidden = false;
+  document.querySelectorAll('[data-stem-output]').forEach(button => button.classList.remove('is-active'));
+}
+
 function clearSelection() {
   selectedLibraryTrack = null;
+  selectedLocalFile = null;
   if (librarySelect) librarySelect.value = '';
-  input.value = '';
-  details.hidden = true;
-  status.textContent = 'SYSTEM STANDBY / AWAITING AUDIO';
+  if (input) input.value = '';
+  if (sourcePicker) sourcePicker.hidden = false;
+  if (stage) stage.hidden = true;
 }
 
 function renderLibrary() {
@@ -29,7 +39,7 @@ function renderLibrary() {
   const current = librarySelect.value;
   librarySelect.innerHTML = '<option value="">SELECT FROM YOUR LIBRARY</option>';
   if (!tracks.length) {
-    librarySelect.innerHTML = '<option value="">NO SIGNALS IN YOUR LIBRARY</option>';
+    librarySelect.innerHTML = '<option value="">NO TRACKS IN YOUR LIBRARY</option>';
     librarySelect.disabled = true;
     return;
   }
@@ -46,17 +56,20 @@ function renderLibrary() {
 librarySelect?.addEventListener('change', async () => {
   const id = librarySelect.value;
   if (!id) { clearSelection(); return; }
-  input.value = '';
+  if (input) input.value = '';
+  selectedLocalFile = null;
   selectedLibraryTrack = null;
-  details.hidden = true;
-  status.textContent = 'ACCESSING PRIVATE VAULT SIGNAL...';
+  status.textContent = 'ACCESSING FREQUENCY LIBRARY...';
   const track = await window.frequencyStemLibrary?.getTrack?.(id);
-  if (!track) { status.textContent = 'SIGNAL UNAVAILABLE / TRY AGAIN'; return; }
+  if (!track) {
+    status.textContent = 'LIBRARY TRACK UNAVAILABLE';
+    return;
+  }
   selectedLibraryTrack = track;
   nameOutput.textContent = track.title;
-  metaOutput.textContent = track.artist + ' · FREQUENCY LIBRARY';
-  details.hidden = false;
-  status.textContent = 'LIBRARY SIGNAL READY / SEPARATION ENGINE NOT CONNECTED';
+  metaOutput.textContent = track.artist + ' · EXISTING LIBRARY TRACK';
+  status.textContent = 'SOURCE READY / SEPARATION ENGINE NOT CONNECTED';
+  showStage();
 });
 
 window.addEventListener('frequency:stem-library-updated', renderLibrary);
@@ -64,18 +77,19 @@ renderLibrary();
 
 function showFile(file) {
   if (!file) return;
-  const looksLikeAudio = file.type.startsWith('audio/') || /\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(file.name);
+  const looksLikeAudio = (file.type || '').startsWith('audio/') || /\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(file.name);
   if (!looksLikeAudio) {
     status.textContent = 'UNSUPPORTED FILE / SELECT AN AUDIO FILE';
-    input.value = '';
+    if (input) input.value = '';
     return;
   }
   selectedLibraryTrack = null;
+  selectedLocalFile = file;
   if (librarySelect) librarySelect.value = '';
   nameOutput.textContent = file.name;
-  metaOutput.textContent = `${formatSize(file.size)} · ${file.type || 'AUDIO FILE'}`;
-  details.hidden = false;
-  status.textContent = 'FILE READY / SEPARATION ENGINE NOT CONNECTED';
+  metaOutput.textContent = `${formatSize(file.size)} · LOCAL DEVICE FILE · NOT SAVED`;
+  status.textContent = 'LOCAL SOURCE READY / NOT ADDED TO LIBRARY';
+  showStage();
 }
 
 input?.addEventListener('change', () => showFile(input.files?.[0]));
@@ -96,4 +110,14 @@ dropZone?.addEventListener('drop', event => {
     input.files = transfer.files;
   } catch {}
   showFile(file);
+});
+
+document.querySelectorAll('[data-stem-output]').forEach(button => {
+  button.addEventListener('click', () => {
+    const output = button.dataset.stemOutput;
+    document.querySelectorAll('[data-stem-output]').forEach(item => {
+      item.classList.toggle('is-active', item.dataset.stemOutput === output);
+    });
+    status.textContent = output + ' SELECTED / SEPARATION ENGINE NOT CONNECTED';
+  });
 });
