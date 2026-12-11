@@ -302,6 +302,8 @@ async function startSeparation() {
   }
 }
 
+processButton?.addEventListener('click', startSeparation);
+
 
 async function loadSeparatedStems(stems) {
   releaseAudio();
