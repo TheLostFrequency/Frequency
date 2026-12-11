@@ -176,3 +176,10 @@ body:has(#room-stem-maker.active-room) .facility-bg .facility-column {
         margin-top: 14px;
     }
 }
+
+
+/* STEM // REMOVE ONLY THE REMAINING LEFT-SIDE RECTANGULAR EDGE */
+body:has(#room-stem-maker.active-room) .facility-bg .facility-column.column-left {
+    border: 0 !important;
+    box-shadow: none !important;
+}
