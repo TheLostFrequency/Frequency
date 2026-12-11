@@ -118,6 +118,8 @@ document.querySelectorAll('[data-stem-output]').forEach(button => {
     document.querySelectorAll('[data-stem-output]').forEach(item => {
       item.classList.toggle('is-active', item.dataset.stemOutput === output);
     });
-    status.textContent = output + ' SELECTED / SEPARATION ENGINE NOT CONNECTED';
+    const ringClass = { VOCALS: 'stem-ring-vocals', DRUMS: 'stem-ring-drums', BASS: 'stem-ring-bass', OTHER: 'stem-ring-other' }[output];
+    document.querySelectorAll('.stem-ring').forEach(ring => ring.classList.toggle('is-active', ring.classList.contains(ringClass)));
+    status.textContent = output + ' SELECTED / INDIVIDUAL STEM WAVEFORM REQUIRES SEPARATION ENGINE';
   });
 });
