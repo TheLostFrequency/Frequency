@@ -15,7 +15,7 @@ let authUser = null;
 let selectionToken = 0;
 
 const $ = id => document.getElementById(id);
-const rooms = ['collection', 'list', 'equalizer', 'transmission', 'profile'];
+const rooms = ['collection', 'list', 'equalizer', 'transmission', 'stem-maker', 'profile'];
 const nav = [...document.querySelectorAll('.nav-tab')];
 const wheel = $('song-wheel');
 const selector = $('song-selector');
@@ -109,7 +109,7 @@ function room(name) {
 
     roomTransitionBusy = true;
     const index = String(rooms.indexOf(name) + 1).padStart(2, '0');
-    const labels = { collection:'ARCHIVE CHAMBER', list:'ARCHIVE INDEX', equalizer:'AUDIO COMMAND CENTER', transmission:'TRANSMISSION CHAMBER', profile:'PRIVATE CHAMBER' };
+    const labels = { collection:'ARCHIVE CHAMBER', list:'ARCHIVE INDEX', equalizer:'AUDIO COMMAND CENTER', transmission:'TRANSMISSION CHAMBER', 'stem-maker':'AUDIO SEPARATION FACILITY', profile:'PRIVATE CHAMBER' };
     transitionIndex.textContent = `ROOM ${index}`;
     transitionName.textContent = labels[name] || name.toUpperCase();
     document.body.classList.remove('room-arriving');
@@ -159,6 +159,7 @@ nav.forEach(button => {
             list: 'ARCHIVE INDEX',
             equalizer: 'AUDIO COMMAND CENTER',
             transmission: 'TRANSMISSION CHAMBER',
+            'stem-maker': 'AUDIO SEPARATION FACILITY',
             profile: 'PRIVATE CHAMBER'
         };
 
