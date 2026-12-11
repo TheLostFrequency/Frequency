@@ -1,0 +1,162 @@
+import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs";
+
+// FREQUENCY // DECONSTRUCTION — local browser inference.
+// Audio is processed on the visitor's device; it is never uploaded.
+const MODEL_URL = "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx";
+const SAMPLE_RATE = 44100;
+const SEGMENT_SECONDS = 7.8;
+const N_SAMPLES = Math.round(SEGMENT_SECONDS * SAMPLE_RATE);
+const OVERLAP = Math.floor(N_SAMPLES / 4);
+const STRIDE = N_SAMPLES - OVERLAP;
+const CHANNELS = 2;
+const STEM_NAMES = ["drums", "bass", "other", "vocals"];
+
+let sessionPromise = null;
+
+function makeWindow() {
+  const window = new Float32Array(N_SAMPLES).fill(1);
+  for (let i = 0; i < OVERLAP; i++) {
+    const weight = i / OVERLAP;
+    window[i] = weight;
+    window[N_SAMPLES - 1 - i] = weight;
+  }
+  return window;
+}
+
+function encodeWav(stereo, sampleRate) {
+  const length = stereo[0].length;
+  const buffer = new ArrayBuffer(44 + length * 4);
+  const view = new DataView(buffer);
+  const write = (offset, value) => {
+    for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+  };
+  write(0, "RIFF");
+  view.setUint32(4, 36 + length * 4, true);
+  write(8, "WAVE");
+  write(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, CHANNELS, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 4, true);
+  view.setUint16(32, 4, true);
+  view.setUint16(34, 16, true);
+  write(36, "data");
+  view.setUint32(40, length * 4, true);
+  let offset = 44;
+  for (let i = 0; i < length; i++) {
+    for (let channel = 0; channel < CHANNELS; channel++) {
+      const sample = Math.max(-1, Math.min(1, stereo[channel][i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return buffer;
+}
+
+async function getSession(onProgress) {
+  if (!sessionPromise) {
+    sessionPromise = (async () => {
+      onProgress("LOADING DECONSTRUCTION MODEL / FIRST LOAD IS ABOUT 166 MB...");
+      // Multi-threaded WASM needs cross-origin isolation headers. Use one
+      // thread when the static host does not provide those headers.
+      ort.env.wasm.numThreads = self.crossOriginIsolated
+        ? Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4))
+        : 1;
+      return await ort.InferenceSession.create(MODEL_URL, {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "all",
+      });
+    })().catch(error => {
+      sessionPromise = null;
+      throw error;
+    });
+  }
+  return await sessionPromise;
+}
+
+export async function separateFourStems(file, onProgress = () => {}) {
+  if (!file) throw new Error("Choose an audio file first.");
+  onProgress("READING AUDIO / PREPARING LOCAL PROCESSING...");
+  const bytes = await file.arrayBuffer();
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) throw new Error("This browser does not support local audio processing.");
+
+  let audioContext;
+  let decoded;
+  try {
+    audioContext = new AudioContextClass({ sampleRate: SAMPLE_RATE });
+    decoded = await audioContext.decodeAudioData(bytes);
+  } finally {
+    if (audioContext && audioContext.state !== "closed") {
+      await audioContext.close().catch(() => {});
+    }
+  }
+
+  if (decoded.sampleRate !== SAMPLE_RATE) {
+    throw new Error("This browser could not prepare audio at 44.1 kHz. Try another browser or an MP3/WAV file.");
+  }
+  if (decoded.duration > 300) {
+    throw new Error("For stability, this browser version currently limits tracks to five minutes.");
+  }
+
+  const mix = [
+    decoded.getChannelData(0),
+    decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : decoded.getChannelData(0),
+  ];
+  const total = mix[0].length;
+  const chunks = Math.max(1, Math.ceil(total / STRIDE));
+  const session = await getSession(onProgress);
+  const outputs = Object.fromEntries(STEM_NAMES.map(name => [
+    name, [new Float32Array(total), new Float32Array(total)],
+  ]));
+  const weights = new Float32Array(total);
+  const window = makeWindow();
+  const input = new Float32Array(CHANNELS * N_SAMPLES);
+
+  for (let chunk = 0; chunk < chunks; chunk++) {
+    onProgress("DECONSTRUCTING AUDIO / CHUNK " + (chunk + 1) + " OF " + chunks + "...");
+    const start = chunk * STRIDE;
+    const end = Math.min(start + N_SAMPLES, total);
+    const chunkLength = end - start;
+    input.fill(0);
+    for (let channel = 0; channel < CHANNELS; channel++) {
+      input.subarray(channel * N_SAMPLES, channel * N_SAMPLES + chunkLength)
+        .set(mix[channel].subarray(start, end));
+    }
+
+    const result = await session.run({
+      mix: new ort.Tensor("float32", input, [1, CHANNELS, N_SAMPLES]),
+    });
+    const separated = result.stems.data;
+    for (let stem = 0; stem < STEM_NAMES.length; stem++) {
+      const destination = outputs[STEM_NAMES[stem]];
+      const stemOffset = stem * CHANNELS * N_SAMPLES;
+      for (let channel = 0; channel < CHANNELS; channel++) {
+        const sourceOffset = stemOffset + channel * N_SAMPLES;
+        for (let sample = 0; sample < chunkLength; sample++) {
+          destination[channel][start + sample] += separated[sourceOffset + sample] * window[sample];
+        }
+      }
+    }
+    for (let sample = 0; sample < chunkLength; sample++) {
+      weights[start + sample] += window[sample];
+    }
+    // Let the browser paint progress and respond between model runs.
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  onProgress("RECONSTRUCTING FOUR AUDIO CHANNELS...");
+  const stems = {};
+  for (const name of STEM_NAMES) {
+    const stereo = outputs[name];
+    for (let channel = 0; channel < CHANNELS; channel++) {
+      for (let sample = 0; sample < total; sample++) {
+        stereo[channel][sample] /= Math.max(weights[sample], 1e-8);
+      }
+    }
+    const wav = encodeWav(stereo, SAMPLE_RATE);
+    stems[name] = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+  }
+  return stems;
+}
