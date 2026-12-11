@@ -396,7 +396,7 @@ document.querySelectorAll('[data-stem-download]').forEach(button => {
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      setStatus(output + ' STEM DOWNLOADED');
+      setStatus(output + ' STEM DOWNLOAD STARTED — CHECK SAFARI DOWNLOADS / FILES');
     } catch (error) {
       console.error('STEM download failed:', error);
       window.open(audio.src, '_blank', 'noopener');
