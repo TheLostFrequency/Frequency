@@ -11,6 +11,7 @@ const STEM_NAMES = ["drums", "bass", "other", "vocals"];
 
 let sessionPromise = null;
 let ortPromise = null;
+let ortRuntime = null;
 
 async function loadOrt() {
   if (!ortPromise) {
@@ -66,6 +67,7 @@ async function getSession(onProgress) {
     sessionPromise = (async () => {
       onProgress("LOADING AUDIO ENGINE...");
       const ort = await loadOrt();
+      ortRuntime = ort;
       onProgress("LOADING DECONSTRUCTION MODEL / FIRST LOAD IS ABOUT 166 MB...");
       // Multi-threaded WASM needs cross-origin isolation headers. Use one
       // thread when the static host does not provide those headers.
@@ -135,7 +137,7 @@ export async function separateFourStems(file, onProgress = () => {}) {
     }
 
     const result = await session.run({
-      mix: new ort.Tensor("float32", input, [1, CHANNELS, N_SAMPLES]),
+      mix: new ortRuntime.Tensor("float32", input, [1, CHANNELS, N_SAMPLES]),
     });
     const separated = result.stems.data;
     for (let stem = 0; stem < STEM_NAMES.length; stem++) {
