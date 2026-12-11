@@ -81,63 +81,60 @@
   <div id="transmission-beam-fx" aria-hidden="true"></div><svg id="transmission-beam" class="transmission-beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tx-beam-gradient" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff0ed"></stop><stop offset=".08" stop-color="#ff5a4d"></stop><stop offset=".45" stop-color="#e52d2d"></stop><stop offset="1" stop-color="#8f171c" stop-opacity="0"></stop></linearGradient></defs><path class="tx-beam-core" pathLength="100" d="M 50 63 L 50 0"></path><path class="tx-beam-halo" d="M 50 50 L 50 0"></path><circle class="tx-beam-origin" cx="50" cy="63" r="1.2"></circle><circle class="tx-beam-pulse" cx="50" cy="63" r="2"></circle></svg>
 </section>
         <section id="room-stem-maker" class="room stem-maker-room">
-            <div class="stem-workstation">
+            <div class="stem-deconstruction">
                 <header class="stem-topline">
-                    <span><i></i> FREQUENCY / AUDIO LAB</span>
-                    <span>UNIT 05 <b>—</b> SIGNAL PROCESSING</span>
+                    <span><i></i> FREQUENCY // DECONSTRUCTION</span>
+                    <span>UNIT 05 <b>—</b> AUDIO ISOLATION</span>
                 </header>
-
-                <div class="stem-intro">
-                    <div class="stem-intro-mark" aria-hidden="true">
-                        <svg viewBox="0 0 48 48" fill="none"><path d="M5 20v8M12 13v22M19 7v34M26 16v16M33 11v26M40 19v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                    </div>
-                    <div>
-                        <span class="stem-kicker">AUDIO DECONSTRUCTION</span>
-                        <h2>STEM MAKER</h2>
-                        <p>Separate a signal into its individual elements.</p>
-                    </div>
+                <div class="stem-heading">
+                    <div><span class="stem-kicker">ISOLATE. EXTRACT. RECONSTRUCT.</span><h2>DECONSTRUCTION</h2><p>Separate the elements. Explore every layer.</p></div>
+                    <span class="stem-heading-index">05<span>/</span>STEM</span>
                 </div>
 
-                <div class="stem-source-grid">
+                <div class="stem-source-grid" id="stem-source-picker">
                     <div class="stem-source-card stem-library-card">
-                        <div class="stem-card-heading"><span class="stem-step">01</span><div><strong>CHOOSE A SIGNAL</strong><small>Pull a track from your private vault.</small></div></div>
+                        <div class="stem-card-heading"><span class="stem-step">01</span><div><strong>FREQUENCY LIBRARY</strong><small>Choose a track already in your collection.</small></div></div>
                         <label class="stem-sr-only" for="stem-library-select">Choose a track from your Frequency Library</label>
                         <select id="stem-library-select"><option value="">LOADING YOUR LIBRARY...</option></select>
-                        <div class="stem-card-foot"><span class="stem-live-dot"></span> PRIVATE LIBRARY</div>
+                        <div class="stem-card-foot"><span class="stem-live-dot"></span> EXISTING LIBRARY TRACK</div>
                     </div>
-
                     <div class="stem-source-card stem-upload-card">
-                        <div class="stem-card-heading"><span class="stem-step">02</span><div><strong>ADD A FILE</strong><small>Bring in audio from your device.</small></div></div>
+                        <div class="stem-card-heading"><span class="stem-step">02</span><div><strong>LOCAL AUDIO</strong><small>Use a file from this device. It stays out of your Library.</small></div></div>
                         <label id="stem-drop-zone" class="stem-drop-zone" for="stem-audio-file">
                             <input id="stem-audio-file" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg">
                             <span class="stem-upload-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 21V5m0 0-6 6m6-6 6 6M6 20v6h20v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                             <span><strong>DROP AUDIO HERE</strong><small>or browse files</small></span>
                         </label>
-                        <div class="stem-card-foot">MP3 / WAV / FLAC / M4A</div>
+                        <div class="stem-card-foot">LOCAL SESSION ONLY / NOT SAVED</div>
                     </div>
                 </div>
 
-                <div id="stem-file-details" class="stem-file-details" hidden>
-                    <span class="stem-file-symbol" aria-hidden="true">♫</span>
-                    <span class="stem-file-copy"><strong id="stem-file-name">NO FILE SELECTED</strong><small id="stem-file-meta"></small></span>
-                    <button id="stem-file-clear" class="stem-clear-button" type="button">CLEAR <span aria-hidden="true">×</span></button>
-                </div>
-
-                <div class="stem-output-section">
-                    <div class="stem-section-heading"><span>OUTPUT CHANNELS</span><small>FOUR ISOLATED STEMS</small></div>
-                    <div class="stem-output-list" aria-label="Planned stem outputs">
-                        <div class="stem-output-item"><span class="stem-output-icon" aria-hidden="true">◖</span><strong>VOCALS</strong><small>01 / VOX</small></div>
-                        <div class="stem-output-item"><span class="stem-output-icon" aria-hidden="true">▥</span><strong>DRUMS</strong><small>02 / DRM</small></div>
-                        <div class="stem-output-item"><span class="stem-output-icon" aria-hidden="true">∿</span><strong>BASS</strong><small>03 / LOW</small></div>
-                        <div class="stem-output-item"><span class="stem-output-icon" aria-hidden="true">⌁</span><strong>OTHER</strong><small>04 / FX</small></div>
+                <div id="stem-deconstruction-stage" class="stem-deconstruction-stage" hidden>
+                    <div class="stem-stage-meta">
+                        <div><span class="stem-kicker">SOURCE / READY FOR ANALYSIS</span><strong id="stem-file-name">NO AUDIO SELECTED</strong><small id="stem-file-meta"></small></div>
+                        <button id="stem-file-clear" class="stem-clear-button" type="button">CHANGE AUDIO <span aria-hidden="true">×</span></button>
                     </div>
+                    <div class="stem-ring-console">
+                        <div class="stem-ring-graphic" aria-label="Four audio extraction rings">
+                            <div class="stem-ring stem-ring-other"><span>04</span></div>
+                            <div class="stem-ring stem-ring-bass"><span>03</span></div>
+                            <div class="stem-ring stem-ring-drums"><span>02</span></div>
+                            <div class="stem-ring stem-ring-vocals"><span>01</span></div>
+                            <div class="stem-ring-core"><span>FREQ</span><strong>D</strong><small>DECONSTRUCT</small></div>
+                            <button class="stem-ring-hit stem-ring-hit-other" type="button" data-stem-output="OTHER" aria-label="Select Other output"></button>
+                            <button class="stem-ring-hit stem-ring-hit-bass" type="button" data-stem-output="BASS" aria-label="Select Bass output"></button>
+                            <button class="stem-ring-hit stem-ring-hit-drums" type="button" data-stem-output="DRUMS" aria-label="Select Drums output"></button>
+                            <button class="stem-ring-hit stem-ring-hit-vocals" type="button" data-stem-output="VOCALS" aria-label="Select Vocals output"></button>
+                        </div>
+                        <div class="stem-ring-labels">
+                            <button type="button" data-stem-output="VOCALS"><span>01</span><strong>VOCALS</strong><small>VOICE / LEAD</small></button>
+                            <button type="button" data-stem-output="DRUMS"><span>02</span><strong>DRUMS</strong><small>PERCUSSION</small></button>
+                            <button type="button" data-stem-output="BASS"><span>03</span><strong>BASS</strong><small>LOW FREQUENCY</small></button>
+                            <button type="button" data-stem-output="OTHER"><span>04</span><strong>OTHER</strong><small>INSTRUMENTS / FX</small></button>
+                        </div>
+                    </div>
+                    <div class="stem-stage-footer"><span class="stem-engine-lamp"></span><span id="stem-engine-status">SOURCE READY / SEPARATION ENGINE NOT CONNECTED</span><span class="stem-local-note">LOCAL FILES ARE NEVER SAVED TO YOUR LIBRARY</span></div>
                 </div>
-
-                <div class="stem-bottom-row">
-                    <div class="stem-engine-status"><i></i><span id="stem-engine-status">SYSTEM STANDBY / AWAITING AUDIO</span></div>
-                    <button class="stem-process-button" type="button" disabled><span>PROCESS SIGNAL</span><span aria-hidden="true">↗</span></button>
-                </div>
-                <p class="stem-maker-note">Separation engine will be connected in a future update.</p>
             </div>
         </section>
         <section id="room-profile" class="room room-panel"><div class="room-label"><span>06</span> PRIVATE CHAMBER</div><div class="room-card profile-card"><div class="profile-emblem"><img src="assets/logo.png" alt="Frequency"></div><div class="panel-heading"><div><span class="micro-label">VAULT OWNER</span><h2 id="profile-title">PRIVATE SESSION</h2></div></div><p id="profile-status" class="profile-status">Sign in to unlock your private vault and uploads.</p><div class="auth-actions"><button id="edit-username" class="room-action hidden" type="button">CHANGE USERNAME</button><button id="auth-open" class="room-action">ENTER VAULT</button><button id="sign-out" class="room-action hidden">SIGN OUT</button></div></div></section>
