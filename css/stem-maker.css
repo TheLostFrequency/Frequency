@@ -45,3 +45,6 @@
  .stem-output-list{grid-template-columns:repeat(2,minmax(0,1fr))}
  .stem-output-list span{padding:13px 6px}
 }
+
+/* Remove only the large inherited frame behind the Stem Maker room. */
+#room-stem-maker.room-panel:before{display:none!important;content:none!important;}
