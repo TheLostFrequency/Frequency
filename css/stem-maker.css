@@ -1,4 +1,7 @@
-/* FREQUENCY // STEM MAKER — FIRST PASS */
+/* FREQUENCY // STEM MAKER — FRAME OVERRIDE */
+/* Stem Maker is an open facility surface, not a framed room panel. */
+#room-stem-maker.room-panel:before{display:none!important;content:none!important;}
+#room-stem-maker .stem-maker-card{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;}
 .stem-maker-room{display:none;align-items:center;justify-content:center;padding:64px 24px 34px;overflow-y:auto}
 .stem-maker-room.active-room{display:flex}
 .stem-maker-card{position:relative;width:min(760px,100%);padding:clamp(22px,4vw,42px);border:0;background:transparent;box-shadow:none;backdrop-filter:none}
