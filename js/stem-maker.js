@@ -288,7 +288,7 @@ async function startSeparation() {
   try {
     const file = await getSelectedAudioFile();
     setStatus('LOADING LOCAL DECONSTRUCTION ENGINE...');
-    const { separateFourStems } = await import('./stem-engine-browser.js');
+    const { separateFourStems } = await import('./stem-engine-browser.js?v=2');
     const stems = await separateFourStems(file, setStatus);
     await loadSeparatedStems(stems);
   } catch (error) {
