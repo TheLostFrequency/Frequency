@@ -207,3 +207,10 @@
 .stem-output-select:after{content:"";position:absolute;right:9px;top:9px;width:8px;height:8px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:transparent}
 .stem-output-select.is-active:after{border-color:#d65346;background:#d65346;box-shadow:0 0 8px rgba(220,70,55,.7)}
 .stem-ring-hit.is-active{filter:drop-shadow(0 0 5px rgba(230,70,55,.8))}
+
+
+/* Put the primary action before the long visualizer on mobile */
+@media(max-width:720px){
+  .stem-engine-actions{position:sticky;top:8px;z-index:12;margin:10px 0 12px;padding:0}
+  .stem-process-button{display:block;flex:none;width:100%;min-height:48px;font-size:8px;letter-spacing:.16em;background:linear-gradient(110deg,rgba(142,31,25,.48),rgba(10,10,11,.97));border-color:rgba(214,76,62,.72);box-shadow:0 5px 18px rgba(0,0,0,.45)}
+}
