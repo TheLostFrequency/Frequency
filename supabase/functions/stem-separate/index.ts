@@ -90,7 +90,7 @@ Deno.serve(async (request) => {
     const action = body?.action;
 
     const removeTemporaryUpload = async (path: string | null) => {
-      if (path && path.startsWith(user.id + "/stem-temp/")) {
+      if (path && path.startsWith(user.id + "/")) {
         await admin.storage.from("stem-temp").remove([path]);
       }
     };
