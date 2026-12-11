@@ -80,3 +80,10 @@
 .stem-ring-hit-drums{width:56%;height:56%;mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%)}
 .stem-ring-hit-vocals{width:34%;height:34%;mask:radial-gradient(circle,transparent 0 91%,#000 91.8% 100%)}
 @media(max-width:720px){.stem-ring-core{width:20%;height:20%}.stem-ring span{font-size:6px;padding:3px 4px}}
+
+/* Number-only output controls; keep the circular instrument free of typography */
+.stem-ring span,.stem-ring-core span,.stem-ring-core strong,.stem-ring-core small{display:none!important}
+.stem-ring-core{width:17%;height:17%;border-color:rgba(191,49,37,.38);background:rgba(0,0,0,.82)}
+.stem-ring-labels button{display:flex;align-items:center;justify-content:center;min-height:42px;padding:10px;border:1px solid rgba(255,255,255,.1)}
+.stem-ring-labels button strong{font-size:12px;letter-spacing:.2em;font-weight:500;color:rgba(225,225,225,.78)}
+.stem-ring-labels button:hover strong,.stem-ring-labels button.is-active strong{color:#fff}
