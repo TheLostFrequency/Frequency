@@ -35,3 +35,17 @@ body:has(#room-profile.active-room) .facility-header {
 #room-transmission .door-core {
     background:#020202 !important;
 }
+
+/* FREQUENCY // REMOVE THE UNWANTED RECTANGULAR OVERLAYS
+   Keep the room content and architectural background; remove only the
+   inherited STEM frame and the recessed rectangular shadow on Collection. */
+#room-stem-maker.room-panel::before {
+    display:none !important;
+    content:none !important;
+    border:0 !important;
+    box-shadow:none !important;
+}
+
+#room-collection .song-selector {
+    box-shadow:none !important;
+}
