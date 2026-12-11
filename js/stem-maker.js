@@ -107,8 +107,16 @@ async function removeTemporaryUpload() {
   try { await supabase.storage.from('audio').remove([path]); } catch (error) { console.warn('Temporary STEM cleanup:', error); }
 }
 async function clearSelection() {
+  const previousJobToken = jobToken;
   pollActive = false;
   jobToken = null;
+  if (previousJobToken && supabase) {
+    try {
+      await supabase.functions.invoke('stem-separate', {
+        body: { action: 'cancel', jobToken: previousJobToken },
+      });
+    } catch (error) { console.warn('Could not cancel previous STEM job:', error); }
+  }
   releaseAudio();
   await removeTemporaryUpload();
   selectedLibraryTrack = null;
@@ -286,7 +294,9 @@ async function pollSeparation(token) {
       return;
     }
     if (data.status === 'IN_QUEUE') {
-      setStatus('IN QUEUE / WAITING FOR AUDIO PROCESSOR...');
+      setStatus(data.queuePosition
+        ? 'IN QUEUE / ' + data.queuePosition + ' JOBS AHEAD...'
+        : 'IN QUEUE / WAITING FOR AUDIO PROCESSOR...');
       continue;
     }
     if (data.status === 'IN_PROGRESS') {
@@ -300,7 +310,7 @@ async function pollSeparation(token) {
     }
     if (data.status === 'FAILED' || data.status === 'CANCELLED') {
       pollActive = false;
-      setStatus('SEPARATION FAILED / TRY ANOTHER AUDIO FILE');
+      setStatus(data.error || 'SEPARATION FAILED / TRY ANOTHER AUDIO FILE');
       if (processButton) {
         processButton.hidden = false;
         processButton.disabled = false;
