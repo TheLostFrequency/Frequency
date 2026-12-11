@@ -100,9 +100,9 @@ function setStatus(message) {
     if (fill) fill.style.width = '100%';
     if (detail) detail.textContent = '100% · READY ON THIS DEVICE';
     if (status) status.textContent = 'AI MODEL DOWNLOADED / INITIALIZING FOR USE...';
-  } else if (/COULD NOT|FAILED|TRY AGAIN/i.test(text) && progress && !progress.hidden) {
-    if (heading) heading.textContent = 'AI MODEL DOWNLOAD INTERRUPTED';
-    if (detail) detail.textContent = 'NOT COMPLETE · CHECK CONNECTION AND TRY AGAIN';
+  } else if (/COULD NOT|FAILED|TRY AGAIN|ERROR/i.test(text) && progress && !progress.hidden) {
+    if (heading) heading.textContent = 'DECONSTRUCTION ERROR';
+    if (detail && !detail.textContent) detail.textContent = text.slice(0, 220);
   }
 }
 function syncOutputSelection() {
@@ -288,7 +288,18 @@ async function startSeparation() {
   try {
     const file = await getSelectedAudioFile();
     setStatus('LOADING LOCAL DECONSTRUCTION ENGINE...');
-    const { separateFourStems } = await import('./stem-engine-browser.js?v=2');
+    const engineUrl = new URL('./stem-engine-browser.js?v=3', import.meta.url);
+    // Preflight the module URL so a missing file, bad deployment path, or
+    // incorrect JavaScript MIME type produces a useful on-screen error.
+    const engineResponse = await fetch(engineUrl, { cache: 'no-store' });
+    if (!engineResponse.ok) {
+      throw new Error('Audio engine file could not be found (HTTP ' + engineResponse.status + ').');
+    }
+    const engineType = engineResponse.headers.get('content-type') || '';
+    if (!/javascript|ecmascript/i.test(engineType)) {
+      throw new Error('Audio engine returned an invalid file type: ' + (engineType || 'unknown') + '.');
+    }
+    const { separateFourStems } = await import(engineUrl.href);
     const stems = await separateFourStems(file, setStatus);
     await loadSeparatedStems(stems);
   } catch (error) {
@@ -305,6 +316,8 @@ async function startSeparation() {
     if (detail) detail.textContent = message.slice(0, 220);
     if (fill) fill.style.width = '0%';
     setStatus('DECONSTRUCTION FAILED / ' + message);
+    if (heading) heading.textContent = 'DECONSTRUCTION ERROR';
+    if (detail) detail.textContent = message.slice(0, 220);
     if (processButton) {
       processButton.hidden = false;
       processButton.disabled = false;
