@@ -76,8 +76,10 @@ function setStatus(message) {
   const progress = document.getElementById('stem-model-progress');
   const fill = document.getElementById('stem-model-progress-fill');
   const detail = document.getElementById('stem-model-progress-detail');
+  const heading = progress?.querySelector('strong');
   if (message && typeof message === 'object') {
     if (progress) progress.hidden = false;
+    if (heading) heading.textContent = 'FIRST-TIME AI MODEL DOWNLOAD';
     const loaded = (message.loaded / (1024 * 1024)).toFixed(1);
     const total = message.total ? (message.total / (1024 * 1024)).toFixed(1) : null;
     const percent = Number.isFinite(message.percent) ? message.percent : null;
@@ -91,8 +93,16 @@ function setStatus(message) {
     return;
   }
   if (status) status.textContent = message;
-  if (progress && /MODEL READY|FOUR STEMS READY|COULD NOT|FAILED|TRY AGAIN/i.test(String(message))) {
-    progress.hidden = true;
+  const text = String(message || '');
+  if (/MODEL DOWNLOADED|MODEL READY/i.test(text)) {
+    if (progress) progress.hidden = false;
+    if (heading) heading.textContent = 'AI MODEL DOWNLOAD COMPLETE';
+    if (fill) fill.style.width = '100%';
+    if (detail) detail.textContent = '100% · READY ON THIS DEVICE';
+    if (status) status.textContent = 'AI MODEL DOWNLOADED / INITIALIZING FOR USE...';
+  } else if (/COULD NOT|FAILED|TRY AGAIN/i.test(text) && progress && !progress.hidden) {
+    if (heading) heading.textContent = 'AI MODEL DOWNLOAD INTERRUPTED';
+    if (detail) detail.textContent = 'NOT COMPLETE · CHECK CONNECTION AND TRY AGAIN';
   }
 }
 function syncOutputSelection() {
