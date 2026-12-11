@@ -23,7 +23,7 @@ const OUTPUT_ORDER = ['OTHER', 'BASS', 'DRUMS', 'VOCALS'];
 let selectedLibraryTrack = null;
 let selectedLocalFile = null;
 let selectedOutput = 'VOCALS';
-let soloOutput = null;
+let selectedOutputs = new Set(['VOCALS', 'DRUMS', 'BASS', 'OTHER']);
 let audioPlayers = {};
 let objectUrls = {};
 let audioContext = null;
@@ -43,20 +43,36 @@ function showStage() {
   if (stage) stage.hidden = false;
   document.querySelectorAll('[data-stem-output]').forEach(button => button.classList.remove('is-active'));
   document.querySelectorAll('.stem-ring').forEach(ring => ring.classList.remove('is-active'));
-  setSelectedOutput('VOCALS');
+  selectedOutputs = new Set(['VOCALS', 'DRUMS', 'BASS', 'OTHER']);
+  syncOutputSelection();
 }
 function setStatus(message) {
   if (status) status.textContent = message;
 }
-function setSelectedOutput(output) {
-  selectedOutput = output;
-  const config = OUTPUTS[output];
-  document.querySelectorAll('.stem-output-select').forEach(button => {
-    button.classList.toggle('is-active', button.dataset.stemOutput === output);
+function syncOutputSelection() {
+  document.querySelectorAll('.stem-output-select, .stem-ring-hit').forEach(button => {
+    const active = selectedOutputs.has(button.dataset.stemOutput);
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
   });
   document.querySelectorAll('.stem-ring').forEach(ring => {
-    ring.classList.toggle('is-active', ring.classList.contains(config.ring));
+    const output = Object.keys(OUTPUTS).find(key => OUTPUTS[key].ring === ring.classList[1]);
+    ring.classList.toggle('is-active', !!output && selectedOutputs.has(output));
   });
+  selectedOutput = [...selectedOutputs][0] || null;
+}
+function toggleOutput(output) {
+  if (selectedOutputs.has(output)) {
+    if (selectedOutputs.size === 1) selectedOutputs.clear();
+    else selectedOutputs.delete(output);
+  } else selectedOutputs.add(output);
+  syncOutputSelection();
+  if (playbackActive) {
+    Object.entries(audioPlayers).forEach(([key, audio]) => { audio.muted = !selectedOutputs.has(key); });
+  }
+  setStatus(selectedOutputs.size
+    ? selectedOutputs.size === 4 ? 'ALL FOUR CHANNELS SELECTED' : [...selectedOutputs].join(' + ') + ' SELECTED'
+    : 'NO CHANNELS SELECTED / CHOOSE AN OUTPUT');
 }
 function stopPlayback() {
   Object.values(audioPlayers).forEach(audio => {
@@ -64,7 +80,7 @@ function stopPlayback() {
     try { audio.currentTime = 0; } catch {}
   });
   playbackActive = false;
-  soloOutput = null;
+  selectedOutputs = new Set(['VOCALS', 'DRUMS', 'BASS', 'OTHER']);
   if (playButton) {
     playButton.textContent = 'PLAY STEMS';
     playButton.classList.remove('is-playing');
@@ -253,10 +269,11 @@ async function loadSeparatedStems(stems) {
     if (playButton) {
       playButton.hidden = false;
       playButton.disabled = false;
-      playButton.textContent = 'PLAY STEMS';
+      playButton.innerHTML = '<span aria-hidden="true">▶</span>';
     }
     if (processButton) processButton.hidden = true;
-    setSelectedOutput('VOCALS');
+    selectedOutputs = new Set(['VOCALS', 'DRUMS', 'BASS', 'OTHER']);
+    syncOutputSelection();
     setStatus('FOUR STEMS READY / SELECT A CHANNEL OR PLAY ALL');
   } catch (error) {
     releaseAudio();
@@ -305,12 +322,15 @@ function drawStemWaves() {
 }
 
 async function playStems() {
-  if (!Object.keys(audioPlayers).length) return;
+  if (!Object.keys(audioPlayers).length || !selectedOutputs.size) {
+    setStatus('SELECT AT LEAST ONE STEM TO PLAY');
+    return;
+  }
   if (playbackActive) {
     Object.values(audioPlayers).forEach(audio => audio.pause());
     playbackActive = false;
     if (playButton) {
-      playButton.textContent = 'RESUME STEMS';
+      playButton.innerHTML = '<span aria-hidden="true">▶</span>';
       playButton.classList.remove('is-playing');
     }
     if (animationFrame) cancelAnimationFrame(animationFrame);
@@ -333,16 +353,16 @@ async function playStems() {
     await audioContext.resume();
     const players = Object.entries(audioPlayers);
     await Promise.all(players.map(async ([output, audio]) => {
-      audio.muted = soloOutput ? output !== soloOutput : false;
+      audio.muted = !selectedOutputs.has(output);
       if (audio.ended) audio.currentTime = 0;
       await audio.play();
     }));
     playbackActive = true;
     if (playButton) {
-      playButton.textContent = 'PAUSE STEMS';
+      playButton.innerHTML = '<span aria-hidden="true">Ⅱ</span>';
       playButton.classList.add('is-playing');
     }
-    setStatus(soloOutput ? soloOutput + ' ISOLATED / PLAYING' : 'ALL FOUR STEMS PLAYING IN SYNC');
+    setStatus(selectedOutputs.size === 4 ? 'ALL FOUR STEMS PLAYING IN SYNC' : [...selectedOutputs].join(' + ') + ' PLAYING IN SYNC');
     drawStemWaves();
   } catch (error) {
     console.error('STEM playback error:', error);
@@ -353,17 +373,7 @@ playButton?.addEventListener('click', playStems);
 
 document.querySelectorAll('[data-stem-output]').forEach(button => {
   button.addEventListener('click', () => {
-    const output = button.dataset.stemOutput;
-    const wasSelected = selectedOutput === output;
-    setSelectedOutput(output);
-    soloOutput = wasSelected && soloOutput === output ? null : output;
-    if (playbackActive) {
-      Object.entries(audioPlayers).forEach(([key, audio]) => audio.muted = soloOutput ? key !== soloOutput : false);
-    }
-    if (playButton) playButton.textContent = soloOutput ? 'PLAY ' + soloOutput + ' ONLY' : 'PLAY ALL STEMS';
-    setStatus(soloOutput
-      ? output + ' ISOLATED / OTHER CHANNELS MUTED'
-      : 'ALL FOUR CHANNELS READY / PLAY IN SYNC');
+    toggleOutput(button.dataset.stemOutput);
   });
 });
 
