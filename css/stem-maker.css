@@ -48,3 +48,15 @@
 
 /* Remove only the large inherited frame behind the Stem Maker room. */
 #room-stem-maker.room-panel:before{display:none!important;content:none!important;}
+
+/* STEM // MATCH COLLECTION'S CLEAN OUTER EDGES */
+body:has(#room-stem-maker.active-room) .facility-bg .facility-column {
+    border-left: 0 !important;
+    border-right: 0 !important;
+}
+#room-stem-maker.room-panel::before {
+    display: none !important;
+    content: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
