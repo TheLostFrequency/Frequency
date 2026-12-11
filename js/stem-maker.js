@@ -1,5 +1,3 @@
-import { separateFourStems } from './stem-engine-browser.js';
-
 /* FREQUENCY // DECONSTRUCTION — private, temporary four-stem processing */
 const input = document.getElementById('stem-audio-file');
 const dropZone = document.getElementById('stem-drop-zone');
@@ -216,6 +214,8 @@ async function startSeparation() {
   }
   try {
     const file = await getSelectedAudioFile();
+    setStatus('LOADING LOCAL DECONSTRUCTION ENGINE...');
+    const { separateFourStems } = await import('./stem-engine-browser.js');
     const stems = await separateFourStems(file, setStatus);
     await loadSeparatedStems(stems);
   } catch (error) {
