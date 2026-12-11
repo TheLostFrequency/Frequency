@@ -243,3 +243,14 @@
   .stem-center-play:disabled{opacity:.7!important}
   .stem-stage-footer{font-size:8px!important;line-height:1.6}
 }
+
+
+/* Model download progress */
+.stem-model-progress{margin:10px 0 14px;padding:12px;border:1px solid rgba(190,55,45,.42);background:rgba(12,8,8,.82)}
+.stem-model-progress[hidden]{display:none!important}
+.stem-model-progress-track{height:7px;background:rgba(255,255,255,.1);overflow:hidden;border-radius:8px}
+.stem-model-progress-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#8d211b,#f06452);box-shadow:0 0 12px rgba(230,75,58,.55);transition:width .18s ease}
+.stem-model-progress-copy{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:8px;letter-spacing:.13em}
+.stem-model-progress-copy strong{color:#e9c4bf;font-weight:700}
+.stem-model-progress-copy small{color:rgba(255,255,255,.65);font-size:8px;font-variant-numeric:tabular-nums}
+@media(max-width:720px){.stem-model-progress{margin:8px 0 12px;padding:10px}.stem-model-progress-copy{font-size:7px}.stem-model-progress-copy small{font-size:7px}}
