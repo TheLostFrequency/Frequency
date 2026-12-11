@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient.js';
+import { separateFourStems } from './stem-engine-browser.js';
 
 /* FREQUENCY // DECONSTRUCTION — private, temporary four-stem processing */
 const input = document.getElementById('stem-audio-file');
@@ -110,15 +111,8 @@ async function clearSelection() {
   const previousJobToken = jobToken;
   pollActive = false;
   jobToken = null;
-  if (previousJobToken && supabase) {
-    try {
-      await supabase.functions.invoke('stem-separate', {
-        body: { action: 'cancel', jobToken: previousJobToken },
-      });
-    } catch (error) { console.warn('Could not cancel previous STEM job:', error); }
-  }
+  // Browser-local processing has no remote job to cancel.
   releaseAudio();
-  await removeTemporaryUpload();
   selectedLibraryTrack = null;
   selectedLocalFile = null;
   if (librarySelect) librarySelect.value = '';
@@ -177,7 +171,6 @@ function showFile(file) {
   if (!file) return;
   pollActive = false;
   jobToken = null;
-  removeTemporaryUpload();
   const looksLikeAudio = (file.type || '').startsWith('audio/') || /\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(file.name);
   if (!looksLikeAudio) {
     setStatus('UNSUPPORTED FILE / SELECT AN AUDIO FILE');
@@ -218,22 +211,15 @@ dropZone?.addEventListener('drop', event => {
   showFile(file);
 });
 
-async function uploadLocalSource() {
-  if (!selectedLocalFile) return selectedLibraryTrack?.audioUrl || '';
-  if (!supabase) throw new Error('Frequency storage is not available. Refresh and sign in again.');
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) throw new Error('Sign in to Frequency before using STEM Deconstruction.');
-  const path = `${userData.user.id}/${crypto.randomUUID()}-${safeFilename(selectedLocalFile.name)}`;
-  temporaryStoragePath = path;
-  const { error: uploadError } = await supabase.storage.from('stem-temp').upload(path, selectedLocalFile, {
-    cacheControl: '60',
-    contentType: selectedLocalFile.type || 'audio/mpeg',
-    upsert: false,
-  });
-  if (uploadError) throw new Error(uploadError.message || 'Could not upload temporary audio for processing.');
-  const { data, error } = await supabase.storage.from('stem-temp').createSignedUrl(path, 7200);
-  if (error || !data?.signedUrl) throw new Error(error?.message || 'Could not prepare the temporary audio URL.');
-  return data.signedUrl;
+async function getSelectedAudioFile() {
+  if (selectedLocalFile) return selectedLocalFile;
+  if (!selectedLibraryTrack?.audioUrl) throw new Error('Select an audio source first.');
+  setStatus('READING PRIVATE FREQUENCY LIBRARY AUDIO...');
+  const response = await fetch(selectedLibraryTrack.audioUrl);
+  if (!response.ok) throw new Error('Could not read this Library track. Please try uploading the audio file instead.');
+  const blob = await response.blob();
+  const filename = safeFilename((selectedLibraryTrack.title || 'frequency-track') + '.audio');
+  return new File([blob], filename, { type: blob.type || 'audio/mpeg' });
 }
 
 async function startSeparation() {
@@ -241,88 +227,25 @@ async function startSeparation() {
     setStatus('SELECT A SOURCE BEFORE DECONSTRUCTION');
     return;
   }
-  if (!supabase) {
-    setStatus('FREQUENCY SESSION UNAVAILABLE / SIGN IN AGAIN');
-    return;
-  }
   if (processButton) {
     processButton.disabled = true;
     processButton.textContent = 'PREPARING AUDIO...';
   }
-  setStatus('PREPARING PRIVATE AUDIO SOURCE...');
   try {
-    const audioUrl = await uploadLocalSource();
-    const { data, error } = await supabase.functions.invoke('stem-separate', {
-      body: { action: 'submit', audioUrl, storagePath: temporaryStoragePath },
-    });
-    if (error) throw new Error(data?.error || error.message || 'Could not start audio separation.');
-    if (data?.error) throw new Error(data.error);
-    if (!data?.jobToken) throw new Error('The separation service did not return a processing session.');
-    jobToken = data.jobToken;
-    if (processButton) processButton.hidden = true;
-    setStatus('DECONSTRUCTION QUEUED / PREPARING FOUR STEMS...');
-    pollActive = true;
-    pollSeparation(jobToken);
+    const file = await getSelectedAudioFile();
+    const stems = await separateFourStems(file, setStatus);
+    await loadSeparatedStems(stems);
   } catch (error) {
-    console.error('STEM separation start failed:', error);
-    setStatus(error.message || 'COULD NOT START SEPARATION');
+    console.error('Local STEM separation failed:', error);
+    setStatus(error.message || 'COULD NOT DECONSTRUCT AUDIO');
     if (processButton) {
+      processButton.hidden = false;
       processButton.disabled = false;
       processButton.textContent = 'TRY AGAIN';
     }
-    await removeTemporaryUpload();
   }
 }
-processButton?.addEventListener('click', startSeparation);
 
-async function pollSeparation(token) {
-  while (pollActive && jobToken === token) {
-    await wait(2200);
-    if (!pollActive || jobToken !== token) return;
-    const { data, error } = await supabase.functions.invoke('stem-separate', {
-      body: { action: 'status', jobToken: token },
-    });
-    if (error || data?.error) {
-      pollActive = false;
-      setStatus(data?.error || error?.message || 'PROCESSING STATUS UNAVAILABLE');
-      if (processButton) {
-        processButton.hidden = false;
-        processButton.disabled = false;
-        processButton.textContent = 'TRY AGAIN';
-      }
-      await removeTemporaryUpload();
-      return;
-    }
-    if (data.status === 'IN_QUEUE') {
-      setStatus(data.queuePosition
-        ? 'IN QUEUE / ' + data.queuePosition + ' JOBS AHEAD...'
-        : 'IN QUEUE / WAITING FOR AUDIO PROCESSOR...');
-      continue;
-    }
-    if (data.status === 'IN_PROGRESS') {
-      setStatus('DECONSTRUCTING AUDIO / ISOLATING FOUR CHANNELS...');
-      continue;
-    }
-    if (data.status === 'COMPLETED') {
-      pollActive = false;
-      jobToken = null;
-      await loadSeparatedStems(data.stems);
-      return;
-    }
-    if (data.status === 'FAILED' || data.status === 'CANCELLED') {
-      pollActive = false;
-      setStatus(data.error || 'SEPARATION FAILED / TRY ANOTHER AUDIO FILE');
-      if (processButton) {
-        processButton.hidden = false;
-        processButton.disabled = false;
-        processButton.textContent = 'TRY AGAIN';
-      }
-      await removeTemporaryUpload();
-      return;
-    }
-    setStatus('PROCESSING / ' + String(data.status || 'CHECKING').replaceAll('_', ' ') + '...');
-  }
-}
 
 async function loadSeparatedStems(stems) {
   releaseAudio();
@@ -335,6 +258,7 @@ async function loadSeparatedStems(stems) {
       audio.crossOrigin = 'anonymous';
       audio.preload = 'auto';
       audio.src = url;
+      objectUrls[output] = url;
       audioPlayers[output] = audio;
       document.querySelectorAll('[data-stem-download]').forEach(button => {
         if (button.dataset.stemDownload === output) {
@@ -490,14 +414,3 @@ document.querySelectorAll('[data-stem-download]').forEach(button => {
   });
 });
 
-window.addEventListener('beforeunload', () => {
-  pollActive = false;
-  if (jobToken && supabase) {
-    supabase.functions.invoke('stem-separate', {
-      body: { action: 'cancel', jobToken },
-    });
-  }
-  if (temporaryStoragePath && supabase) {
-    supabase.storage.from('stem-temp').remove([temporaryStoragePath]);
-  }
-});
