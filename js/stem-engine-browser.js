@@ -14,9 +14,52 @@ let ortPromise = null;
 let ortRuntime = null;
 
 async function loadOrt() {
+  if (globalThis.ort?.InferenceSession && globalThis.ort?.Tensor) {
+    ortRuntime = globalThis.ort;
+    return ortRuntime;
+  }
   if (!ortPromise) {
-    ortPromise = import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs")
-      .catch(error => { ortPromise = null; throw error; });
+    ortPromise = new Promise((resolve, reject) => {
+      const scriptUrl = "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js";
+      let script = document.querySelector('script[data-frequency-onnx-runtime]');
+      const finish = () => {
+        const runtime = globalThis.ort;
+        if (!runtime?.InferenceSession || !runtime?.Tensor) {
+          reject(new Error("ONNX Runtime loaded, but its browser API was not available."));
+          return;
+        }
+        // The runtime's WebAssembly files live beside the CDN script.
+        runtime.env.wasm.wasmPaths = "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/";
+        ortRuntime = runtime;
+        resolve(runtime);
+      };
+      if (script?.dataset.loaded === "true") {
+        finish();
+        return;
+      }
+      if (!script) {
+        script = document.createElement("script");
+        script.src = scriptUrl;
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.dataset.frequencyOnnxRuntime = "true";
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", () => {
+        script.dataset.loaded = "true";
+        finish();
+      }, { once: true });
+      script.addEventListener("error", () => {
+        script.remove();
+        ortPromise = null;
+        reject(new Error("Could not load ONNX Runtime from the CDN. Check the connection and try again."));
+      }, { once: true });
+      // Handle a script that completed between the initial check and listener registration.
+      if (globalThis.ort?.InferenceSession) finish();
+    }).catch(error => {
+      ortPromise = null;
+      throw error;
+    });
   }
   return await ortPromise;
 }
