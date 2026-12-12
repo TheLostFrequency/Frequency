@@ -124,8 +124,17 @@ async function downloadModel(onProgress) {
       if (response?.ok) {
         onProgress({ phase: "CHECKING SAVED AI MODEL", loaded: 0, total: 0, percent: 0 });
         const cachedTotal = Number(response.headers.get("content-length")) || 0;
+        let recordedBytes = 0;
+        const metadataResponse = await cache.match(metadataRequest);
+        if (metadataResponse?.ok) {
+          try {
+            const metadata = await metadataResponse.json();
+            recordedBytes = Number(metadata.bytes) || 0;
+          } catch {}
+        }
         const cachedBuffer = await response.arrayBuffer();
-        if (cachedBuffer.byteLength > 0 && (!cachedTotal || cachedBuffer.byteLength === cachedTotal)) {
+        const matchesRecordedSize = !recordedBytes || cachedBuffer.byteLength === recordedBytes;
+        if (cachedBuffer.byteLength > 0 && matchesRecordedSize && (!cachedTotal || cachedBuffer.byteLength === cachedTotal)) {
           buffer = cachedBuffer;
           loadedFromCache = true;
         } else {
