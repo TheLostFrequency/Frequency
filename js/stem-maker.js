@@ -339,7 +339,7 @@ async function startSeparation() {
   try {
     const file = await getSelectedAudioFile();
     setStatus('LOADING LOCAL DECONSTRUCTION ENGINE...');
-    const engineUrl = new URL('./stem-engine-browser.js?v=8', import.meta.url);
+    const engineUrl = new URL('./stem-engine-browser.js?v=9', import.meta.url);
     // Preflight the module URL so a missing file, bad deployment path, or
     // incorrect JavaScript MIME type produces a useful on-screen error.
     const engineResponse = await fetch(engineUrl, { cache: 'no-store' });
