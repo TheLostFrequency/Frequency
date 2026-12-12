@@ -94,11 +94,26 @@ function setStatus(message) {
   }
   if (status) status.textContent = message;
   const text = String(message || '');
-  if (/MODEL DOWNLOADED|MODEL READY/i.test(text)) {
+  if (/MODEL SAVED — READY FOR FUTURE USE/i.test(text)) {
+    if (progress) progress.hidden = false;
+    if (heading) heading.textContent = 'AI MODEL SAVED & VERIFIED';
+    if (fill) fill.style.width = '100%';
+    if (detail) detail.textContent = '100% · SAVED COPY VERIFIED ON THIS DEVICE';
+  } else if (/MODEL NOT SAVED/i.test(text)) {
+    if (progress) progress.hidden = false;
+    if (heading) heading.textContent = 'MODEL DOWNLOAD COMPLETE — NOT SAVED';
+    if (fill) fill.style.width = '100%';
+    if (detail) detail.textContent = 'CURRENT SONG CAN CONTINUE · FUTURE DOWNLOAD NOT GUARANTEED';
+  } else if (/SAVED AI MODEL VERIFIED/i.test(text)) {
+    if (progress) progress.hidden = false;
+    if (heading) heading.textContent = 'SAVED AI MODEL VERIFIED';
+    if (fill) fill.style.width = '100%';
+    if (detail) detail.textContent = '100% · EXISTING SAVED COPY LOADED';
+  } else if (/MODEL DOWNLOADED|MODEL READY/i.test(text)) {
     if (progress) progress.hidden = false;
     if (heading) heading.textContent = 'AI MODEL DOWNLOAD COMPLETE';
     if (fill) fill.style.width = '100%';
-    if (detail) detail.textContent = '100% · READY ON THIS DEVICE';
+    if (detail) detail.textContent = 'INITIALIZING MODEL FOR THIS SESSION';
     if (status) status.textContent = 'AI MODEL DOWNLOADED / INITIALIZING FOR USE...';
   } else if (/COULD NOT|FAILED|TRY AGAIN|ERROR/i.test(text) && progress && !progress.hidden) {
     if (heading) heading.textContent = 'DECONSTRUCTION ERROR';
@@ -288,7 +303,7 @@ async function startSeparation() {
   try {
     const file = await getSelectedAudioFile();
     setStatus('LOADING LOCAL DECONSTRUCTION ENGINE...');
-    const engineUrl = new URL('./stem-engine-browser.js?v=7', import.meta.url);
+    const engineUrl = new URL('./stem-engine-browser.js?v=8', import.meta.url);
     // Preflight the module URL so a missing file, bad deployment path, or
     // incorrect JavaScript MIME type produces a useful on-screen error.
     const engineResponse = await fetch(engineUrl, { cache: 'no-store' });
