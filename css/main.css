@@ -136,4 +136,4 @@ body:has(#room-collection.active-room) .player-dock{display:grid;}
 html,body,button,input,textarea,select{font-family:'Ethnocentric Rg',Arial,Helvetica,sans-serif;}
 
 /* Visible site build marker */
-.brand-mark .brand-version{font-size:8px;letter-spacing:.12em;color:rgba(255,255,255,.42);padding-left:2px;white-space:nowrap}
+.brand-mark .brand-version{font-size:8px;letter-spacing:.12em;color:#e3262e;padding-left:2px;white-space:nowrap;text-shadow:0 0 7px rgba(227,38,46,.35)}
