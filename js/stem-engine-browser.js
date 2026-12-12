@@ -115,19 +115,18 @@ async function downloadModel(onProgress) {
   let cache = null;
   let cacheWritePromise = null;
   let cacheSaveSucceeded = false;
+  let buffer = null;
 
   if ("caches" in window) {
     try {
       cache = await caches.open(MODEL_CACHE_NAME);
       response = await cache.match(modelRequest);
       if (response?.ok) {
-        // Read the cached body completely before trusting it. A status code
-        // alone does not prove that the entire 166 MB model was retained.
         onProgress({ phase: "CHECKING SAVED AI MODEL", loaded: 0, total: 0, percent: 0 });
         const cachedTotal = Number(response.headers.get("content-length")) || 0;
-        const cachedBytes = await response.clone().arrayBuffer();
-        if (cachedBytes.byteLength > 0 && (!cachedTotal || cachedBytes.byteLength === cachedTotal)) {
-          response = new Response(cachedBytes, { status: 200, headers: response.headers });
+        const cachedBuffer = await response.arrayBuffer();
+        if (cachedBuffer.byteLength > 0 && (!cachedTotal || cachedBuffer.byteLength === cachedTotal)) {
+          buffer = cachedBuffer;
           loadedFromCache = true;
         } else {
           await cache.delete(modelRequest);
@@ -139,6 +138,7 @@ async function downloadModel(onProgress) {
     } catch (error) {
       console.warn("Saved model cache unavailable or incomplete; downloading normally.", error);
       response = null;
+      buffer = null;
       loadedFromCache = false;
     }
   }
@@ -147,10 +147,8 @@ async function downloadModel(onProgress) {
     onProgress({ phase: "DOWNLOADING DECONSTRUCTION MODEL", loaded: 0, total: 0, percent: 0 });
     response = await fetch(modelRequest, { cache: "default" });
     if (!response.ok) throw new Error("Could not download the deconstruction model. Please try again.");
-
     if (cache) {
       try {
-        // Cache the response while its bytes are streamed into the model buffer.
         cacheWritePromise = cache.put(modelRequest, response.clone());
       } catch (error) {
         console.warn("Could not start saving the AI model.", error);
@@ -160,51 +158,64 @@ async function downloadModel(onProgress) {
     onProgress({ phase: "LOADING SAVED AI MODEL", loaded: 0, total: 0, percent: 0 });
   }
 
-  const total = Number(response.headers.get("content-length")) || 0;
-  let buffer;
-  if (!response.body?.getReader) {
-    buffer = await response.arrayBuffer();
-    onProgress({ phase: loadedFromCache ? "VERIFYING SAVED AI MODEL" : "MODEL DOWNLOAD COMPLETE", loaded: buffer.byteLength, total: total || buffer.byteLength, percent: 100 });
-  } else {
-    const reader = response.body.getReader();
-    const chunks = [];
-    let loaded = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      loaded += value.byteLength;
-      onProgress({
-        phase: loadedFromCache ? "LOADING SAVED AI MODEL" : "DOWNLOADING DECONSTRUCTION MODEL",
-        loaded,
-        total,
-        percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : null
-      });
-    }
-    const bytes = new Uint8Array(loaded);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    buffer = bytes.buffer;
-    if (total && loaded !== total) {
-      if (loadedFromCache && cache) {
-        await cache.delete(modelRequest).catch(() => {});
-        throw new Error("The saved AI model was incomplete and has been cleared. Please run Deconstruct again to download a fresh copy.");
+  const total = loadedFromCache
+    ? (Number(response?.headers.get("content-length")) || buffer.byteLength)
+    : (Number(response.headers.get("content-length")) || 0);
+
+  if (!loadedFromCache) {
+    if (!response.body?.getReader) {
+      buffer = await response.arrayBuffer();
+      onProgress({ phase: "MODEL DOWNLOAD COMPLETE", loaded: buffer.byteLength, total: total || buffer.byteLength, percent: 100 });
+    } else {
+      const reader = response.body.getReader();
+      let bytes = total ? new Uint8Array(total) : null;
+      const chunks = total ? null : [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (bytes) {
+          if (loaded + value.byteLength > bytes.byteLength) {
+            const expanded = new Uint8Array(loaded + value.byteLength);
+            expanded.set(bytes.subarray(0, loaded));
+            bytes = expanded;
+          }
+          bytes.set(value, loaded);
+        } else {
+          chunks.push(value);
+        }
+        loaded += value.byteLength;
+        onProgress({
+          phase: "DOWNLOADING DECONSTRUCTION MODEL",
+          loaded,
+          total,
+          percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : null
+        });
       }
-      throw new Error("The AI model download was incomplete. Please try again.");
+      if (!bytes) {
+        bytes = new Uint8Array(loaded);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+      } else if (loaded !== bytes.byteLength) {
+        bytes = bytes.slice(0, loaded);
+      }
+      buffer = bytes.buffer;
+      if (total && loaded !== total) {
+        throw new Error("The AI model download was incomplete. Please try again.");
+      }
     }
+  } else {
+    onProgress({ phase: "SAVED AI MODEL VERIFIED", loaded: buffer.byteLength, total: buffer.byteLength, percent: 100 });
   }
 
   if (!buffer || buffer.byteLength === 0) {
     throw new Error("The AI model file was empty. Please try downloading it again.");
   }
 
-  if (loadedFromCache) {
-    onProgress({ phase: "SAVED AI MODEL VERIFIED", loaded: buffer.byteLength, total: total || buffer.byteLength, percent: 100 });
-    return new Uint8Array(buffer);
-  }
+  if (loadedFromCache) return new Uint8Array(buffer);
 
   if (cacheWritePromise && cache) {
     onProgress({ phase: "SAVING AI MODEL FOR NEXT TIME", loaded: buffer.byteLength, total: total || buffer.byteLength, percent: 100 });
@@ -212,8 +223,6 @@ async function downloadModel(onProgress) {
       await cacheWritePromise;
       const savedResponse = await cache.match(modelRequest);
       if (savedResponse?.ok) {
-        // Verify the saved entry by reading its entire body, not just checking
-        // that Cache Storage returned a response object.
         const savedReader = savedResponse.body?.getReader?.();
         let savedBytes = 0;
         if (savedReader) {
@@ -228,12 +237,11 @@ async function downloadModel(onProgress) {
         cacheSaveSucceeded = savedBytes === buffer.byteLength;
       }
       if (cacheSaveSucceeded) {
-        const metadata = new Response(JSON.stringify({
+        await cache.put(metadataRequest, new Response(JSON.stringify({
           bytes: buffer.byteLength,
           modelUrl: MODEL_URL,
           verifiedAt: new Date().toISOString()
-        }), { headers: { "content-type": "application/json" } });
-        await cache.put(metadataRequest, metadata);
+        }), { headers: { "content-type": "application/json" } }));
       } else {
         await cache.delete(modelRequest);
         await cache.delete(metadataRequest);
