@@ -11,6 +11,9 @@ const librarySelect = document.getElementById('stem-library-select');
 const processButton = document.getElementById('stem-process-button');
 const playButton = document.getElementById('stem-play-button');
 const canvas = document.getElementById('stem-wave-canvas');
+const stemSeek = document.getElementById('stem-seek');
+const stemCurrentTime = document.getElementById('stem-current-time');
+const stemTotalTime = document.getElementById('stem-total-time');
 // On phones, move the actual action button out of every scrolling/overflow container.
 const isPhoneLayout = window.matchMedia('(max-width: 720px)').matches;
 if (processButton && isPhoneLayout) {
@@ -55,6 +58,36 @@ let analysers = {};
 let animationFrame = null;
 let playbackActive = false;
 
+const formatPlaybackTime = seconds => {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const whole = Math.floor(seconds);
+  return String(Math.floor(whole / 60)).padStart(2, '0') + ':' + String(whole % 60).padStart(2, '0');
+};
+function getStemDuration() {
+  const preferred = audioPlayers.VOCALS?.duration;
+  if (Number.isFinite(preferred) && preferred > 0) return preferred;
+  const durations = Object.values(audioPlayers).map(audio => audio.duration).filter(value => Number.isFinite(value) && value > 0);
+  return durations.length ? Math.max(...durations) : 0;
+}
+function updateStemSeekUI() {
+  if (!stemSeek) return;
+  const master = audioPlayers.VOCALS || Object.values(audioPlayers)[0];
+  const duration = getStemDuration();
+  const current = master && Number.isFinite(master.currentTime) ? master.currentTime : 0;
+  stemSeek.disabled = !duration;
+  stemSeek.value = duration ? String(Math.round(current / duration * 1000)) : '0';
+  if (stemCurrentTime) stemCurrentTime.textContent = formatPlaybackTime(current);
+  if (stemTotalTime) stemTotalTime.textContent = formatPlaybackTime(duration);
+}
+stemSeek?.addEventListener('input', () => {
+  const duration = getStemDuration();
+  if (!duration) return;
+  const target = Number(stemSeek.value) / 1000 * duration;
+  Object.values(audioPlayers).forEach(audio => {
+    try { audio.currentTime = Math.min(target, Number.isFinite(audio.duration) ? audio.duration : target); } catch {}
+  });
+  if (stemCurrentTime) stemCurrentTime.textContent = formatPlaybackTime(target);
+});
 const formatSize = bytes => {
   if (!Number.isFinite(bytes)) return '';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -170,6 +203,9 @@ function releaseAudio() {
   Object.values(objectUrls).forEach(url => URL.revokeObjectURL(url));
   audioPlayers = {};
   objectUrls = {};
+  if (stemSeek) { stemSeek.value = '0'; stemSeek.disabled = true; }
+  if (stemCurrentTime) stemCurrentTime.textContent = '00:00';
+  if (stemTotalTime) stemTotalTime.textContent = '00:00';
   analysers = {};
   if (audioContext) {
     audioContext.close().catch(() => {});
@@ -355,6 +391,9 @@ async function loadSeparatedStems(stems) {
       audio.crossOrigin = 'anonymous';
       audio.preload = 'auto';
       audio.src = url;
+      audio.addEventListener('loadedmetadata', updateStemSeekUI);
+      audio.addEventListener('timeupdate', updateStemSeekUI);
+      audio.addEventListener('ended', updateStemSeekUI);
       objectUrls[output] = url;
       audioPlayers[output] = audio;
       document.querySelectorAll('[data-stem-download]').forEach(button => {
@@ -370,6 +409,7 @@ async function loadSeparatedStems(stems) {
       playButton.innerHTML = '<span aria-hidden="true">▶</span>';
     }
     if (processButton) processButton.hidden = true;
+    updateStemSeekUI();
     selectedOutputs = new Set(['VOCALS', 'DRUMS', 'BASS', 'OTHER']);
     syncOutputSelection();
     setStatus('FOUR STEMS READY / SELECT A CHANNEL OR PLAY ALL');
