@@ -1375,6 +1375,53 @@ let waveformCanvasRatio = 1;
 let waveformLastDraw = 0;
 const waveformFrameInterval = 1000 / 30;
 
+
+const immersionProfiles = new Map();
+let immersionCoverToken = 0;
+function adaptImmersion(src) {
+    const room = $('room-collection');
+    const token = ++immersionCoverToken;
+    const apply = profile => {
+        if (token !== immersionCoverToken) return;
+        room.dataset.artProfile = profile.type;
+        room.style.setProperty('--art-spill', profile.spill);
+        room.style.setProperty('--art-color', profile.color);
+    };
+    const fallback = {type:'detail',spill:'.12',color:'130,30,35'};
+    apply(fallback);
+    if (immersionProfiles.has(src)) { apply(immersionProfiles.get(src)); return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 64;
+            const ctx = canvas.getContext('2d',{willReadFrequently:true});
+            ctx.drawImage(img,0,0,64,64);
+            const d = ctx.getImageData(0,0,64,64).data;
+            let sum=0,sq=0,white=0,sat=0,edges=0,edgeCount=0,r=0,g=0,b=0,weight=0;
+            const lum = new Float32Array(4096);
+            for(let i=0;i<4096;i++){
+                const j=i*4, R=d[j],G=d[j+1],B=d[j+2];
+                const l=(.2126*R+.7152*G+.0722*B)/255;
+                const s=(Math.max(R,G,B)-Math.min(R,G,B))/255;
+                lum[i]=l;sum+=l;sq+=l*l;sat+=s;
+                if(l>.88 && s<.12) white++;
+                const w=s+.05;r+=R*w;g+=G*w;b+=B*w;weight+=w;
+                if(i%64){edges+=Math.abs(l-lum[i-1]);edgeCount++;}
+                if(i>=64){edges+=Math.abs(l-lum[i-64]);edgeCount++;}
+            }
+            const mean=sum/4096, contrast=Math.sqrt(Math.max(0,sq/4096-mean*mean)), detail=edges/edgeCount;
+            const type=src.includes('default-art.jpg') || (white/4096>.65 && detail<.055) ? 'minimal' : mean>.66 || white/4096>.35 ? 'bright' : detail>.105 || contrast>.32 ? 'detail' : mean<.32 ? 'dark' : sat/4096>.22 ? 'colorful' : 'detail';
+            const profile={type,spill:({minimal:'.03',bright:'.06',detail:'.12',dark:'.38',colorful:'.24'})[type],color:[r,g,b].map(v=>Math.round(v/weight)).join(',')};
+            if(immersionProfiles.size>=128) immersionProfiles.delete(immersionProfiles.keys().next().value);
+            immersionProfiles.set(src,profile);apply(profile);
+        } catch (_) { apply(fallback); }
+    };
+    img.onerror=()=>apply(fallback);
+    img.src=src;
+}
+
 function drawWaveform(timestamp = 0) {
     const collectionActive = $('room-collection')?.classList.contains('active-room');
     if (!collectionActive || document.hidden) {
@@ -1417,6 +1464,7 @@ function drawWaveform(timestamp = 0) {
     if (scene && art && scene.dataset.cover !== art.src) {
         scene.dataset.cover = art.src;
         scene.querySelector('img').src = art.src;
+        adaptImmersion(art.src);
     }
     const bars = room.querySelectorAll('.immersion-wave i');
     let energy = 0;
