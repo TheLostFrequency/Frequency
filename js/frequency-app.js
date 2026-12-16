@@ -1311,6 +1311,12 @@ $('shuffle-btn').addEventListener('click', () => {
     toast(shuffle ? 'SHUFFLE ACTIVE' : 'SHUFFLE OFF');
 });
 
+$('repeat-btn').addEventListener('click', () => {
+    player.audio.loop = !player.audio.loop;
+    $('repeat-btn').classList.toggle('active', player.audio.loop);
+    $('repeat-btn').setAttribute('aria-pressed', String(player.audio.loop));
+    toast(player.audio.loop ? 'REPEAT ACTIVE' : 'REPEAT OFF');
+});
 player.onEnded = () => move(1, true);
 player.onPlayStateChange = playing => {
     $('play-icon').textContent = playing ? 'Ⅱ' : '▶';
