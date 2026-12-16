@@ -1,5 +1,5 @@
-import { AudioPlayer } from './audioPlayer.js';
-import { AudioAnalyzer } from './eq.js?v=2';
+import { AudioPlayer } from './audioPlayer.js?v=39';
+import { AudioAnalyzer } from './eq.js?v=39';
 import { supabase } from './supabaseClient.js';
 
 const player = new AudioPlayer();
@@ -1208,7 +1208,6 @@ async function select(auto = false) {
     renderWheel();
 
     if (analyzer.isInitialized) {
-        analyzer.resume();
         eq.forEach((input, index) => analyzer.setBand(index, input.value));
     }
 
@@ -1219,7 +1218,6 @@ async function select(auto = false) {
             analyzer.init();
             eq.forEach((input, index) => analyzer.setBand(index, input.value));
         }
-        await analyzer.resume();
         await player.play();
     }
 }
