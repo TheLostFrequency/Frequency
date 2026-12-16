@@ -1337,24 +1337,40 @@ $('waveform-container').addEventListener('click', event => {
     player.seek((event.clientX - rect.left) / rect.width * player.duration);
 });
 
+let indexSelection = -1;
 function renderList() {
-    $('list-count').textContent = `${playlist.length} SIGNALS`;
-    $('list-container').innerHTML = playlist.length
-        ? playlist.map((track, index) => `
-            <button class="list-row ${index === currentIndex ? 'current' : ''}" data-i="${index}">
-                <img src="${esc(cover(track))}" alt="">
-                <div><strong>${esc(track.title || 'Untitled')}</strong><small>${esc(track.artist || 'Unknown Artist')}</small></div>
-                <em>${esc(track.album || 'VAULT SIGNAL')}</em>
-            </button>`).join('')
-        : '<div class="profile-status">No signals in the vault.</div>';
-
-    document.querySelectorAll('.list-row').forEach(row => {
-        row.addEventListener('click', () => {
-            currentIndex = Number(row.dataset.i);
+    const search = $('index-search');
+    const list = $('list-container');
+    const preview = $('index-preview');
+    if (!search || !preview) return;
+    if (!playlist[indexSelection]) indexSelection = playlist[currentIndex] ? currentIndex : 0;
+    function showPreview() {
+        const track = playlist[indexSelection];
+        preview.innerHTML = track ? `<img class="index-cover" src="${esc(cover(track))}" alt="Selected album artwork"><div class="index-details"><span class="micro-label">SELECTED SIGNAL</span><h3>${esc(track.title || 'Untitled')}</h3><p>${esc(track.artist || 'Unknown Artist')}</p><small>${esc(track.album || 'VAULT SIGNAL')}</small></div><button id="index-play" type="button">▶ PLAY SIGNAL</button>` : '<p>No signal selected.</p>';
+        preview.querySelector('#index-play')?.addEventListener('click', () => {
+            if (!playlist[indexSelection]) return;
+            currentIndex = indexSelection;
             select(true);
             room('collection');
         });
-    });
+    }
+    function draw() {
+        const q = search.value.trim().toLowerCase();
+        const matches = playlist.map((track,index)=>({track,index})).filter(({track})=>[track.title,track.artist,track.album].some(v=>String(v||'').toLowerCase().includes(q)));
+        $('list-count').textContent = q ? `${matches.length} / ${playlist.length} SIGNALS` : `${playlist.length} SIGNALS`;
+        list.innerHTML = matches.length ? matches.map(({track,index})=>`<button type="button" class="list-row ${index===currentIndex?'current':''} ${index===indexSelection?'index-selected':''}" data-i="${index}" aria-pressed="${index===indexSelection}"><img src="${esc(cover(track))}" alt=""><div><strong>${esc(track.title||'Untitled')}</strong><small>${esc(track.artist||'Unknown Artist')}</small></div><em>${index===currentIndex?'ACTIVE':''}</em></button>`).join('') : '<div class="profile-status">No matching signals.</div>';
+    }
+    search.oninput = draw;
+    list.onclick = event => {
+        const row = event.target.closest('.list-row');
+        if (!row) return;
+        indexSelection = Number(row.dataset.i);
+        list.querySelectorAll('.list-row').forEach(el=>{const selected=Number(el.dataset.i)===indexSelection;el.classList.toggle('index-selected',selected);el.setAttribute('aria-pressed',String(selected));});
+        showPreview();
+        $('index-preview-toggle').open = true;
+    };
+    draw();
+    showPreview();
 }
 
 function eqDraw() {
