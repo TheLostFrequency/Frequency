@@ -1,5 +1,5 @@
 import { AudioPlayer } from './audioPlayer.js?v=49';
-import { AudioAnalyzer } from './eq.js?v=39';
+import { AudioAnalyzer } from './eq.js?v=51';
 import { supabase } from './supabaseClient.js';
 
 const player = new AudioPlayer();
