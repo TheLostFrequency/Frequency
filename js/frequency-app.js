@@ -8,6 +8,10 @@ const analyzer = new AudioAnalyzer(player.audio);
 // may begin suspended on iOS, but the actual graph is already connected before
 // any song is played.
 analyzer.init();
+// Remove the retired separation model without touching other site caches.
+if ('caches' in window) {
+    window.caches.delete('frequency-deconstruction-model-v1').catch(() => {});
+}
 let playlist = [];
 let currentIndex = 0;
 let shuffle = false;
@@ -15,7 +19,7 @@ let authUser = null;
 let selectionToken = 0;
 
 const $ = id => document.getElementById(id);
-const rooms = ['collection', 'list', 'equalizer', 'transmission', 'stem-maker', 'profile'];
+const rooms = ['collection', 'list', 'equalizer', 'transmission', 'profile'];
 const nav = [...document.querySelectorAll('.nav-tab')];
 const wheel = $('song-wheel');
 const selector = $('song-selector');
@@ -77,18 +81,6 @@ async function hydrateCovers(tracks) {
 
 const cover = track => track?._coverUrl || 'assets/default-art.jpg';
 
-window.frequencyStemLibrary = {
-    getTracks: () => playlist.map(track => ({
-        id: track.id, title: track.title || 'Untitled',
-        artist: track.artist || 'Unknown Artist', coverUrl: cover(track)
-    })),
-    getTrack: async id => {
-        const track = playlist.find(item => String(item.id) === String(id));
-        if (!track) return null;
-        const audioUrl = await signedUrl('audio', track.audio_path);
-        return audioUrl ? { id: track.id, title: track.title || 'Untitled', artist: track.artist || 'Unknown Artist', audioUrl } : null;
-    }
-};
 
 function toast(message) {
     const element = $('toast');
@@ -122,7 +114,7 @@ function room(name) {
 
     roomTransitionBusy = true;
     const index = String(rooms.indexOf(name) + 1).padStart(2, '0');
-    const labels = { collection:'ARCHIVE CHAMBER', list:'ARCHIVE INDEX', equalizer:'AUDIO COMMAND CENTER', transmission:'TRANSMISSION CHAMBER', 'stem-maker':'AUDIO SEPARATION FACILITY', profile:'PRIVATE CHAMBER' };
+    const labels = { collection:'ARCHIVE CHAMBER', list:'ARCHIVE INDEX', equalizer:'AUDIO COMMAND CENTER', transmission:'TRANSMISSION CHAMBER', profile:'PRIVATE CHAMBER' };
     transitionIndex.textContent = `ROOM ${index}`;
     transitionName.textContent = labels[name] || name.toUpperCase();
     document.body.classList.remove('room-arriving');
@@ -172,7 +164,6 @@ nav.forEach(button => {
             list: 'ARCHIVE INDEX',
             equalizer: 'AUDIO COMMAND CENTER',
             transmission: 'TRANSMISSION CHAMBER',
-            'stem-maker': 'AUDIO SEPARATION FACILITY',
             profile: 'PRIVATE CHAMBER'
         };
 
@@ -1140,7 +1131,6 @@ async function load() {
     // Make the music list usable immediately. Cover art and receiver polling
     // are secondary work and must not block the first playable signal.
     playlist = (data || []).map(track => ({ ...track, _coverUrl: 'assets/default-art.jpg' }));
-    window.dispatchEvent(new CustomEvent('frequency:stem-library-updated'));
     currentIndex = Math.min(currentIndex, Math.max(0, playlist.length - 1));
 
     if (playlist.length) {
@@ -1168,7 +1158,6 @@ async function load() {
 
 function renderEmpty() {
     playlist = [];
-    window.dispatchEvent(new CustomEvent('frequency:stem-library-updated'));
     currentIndex = 0;
     $('current-album-art').src = 'assets/default-art.jpg';
     $('player-thumb').src = 'assets/default-art.jpg';
