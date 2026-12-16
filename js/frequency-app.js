@@ -1411,6 +1411,31 @@ function drawWaveform(timestamp = 0) {
     context.clearRect(0, 0, width, height);
 
     const data = analyzer.isInitialized ? analyzer.getWaveformData() : null;
+    const room = $('room-collection');
+    const scene = $('immersion-scene');
+    const art = $('current-album-art');
+    if (scene && art && scene.dataset.cover !== art.src) {
+        scene.dataset.cover = art.src;
+        scene.querySelector('img').src = art.src;
+    }
+    const bars = room.querySelectorAll('.immersion-wave i');
+    let energy = 0;
+    const playing = !player.audio.paused && !player.audio.ended;
+    if (playing && data?.length) {
+        for (let i = 0; i < data.length; i += 4) energy += Math.abs(data[i] - 128) / 128;
+        energy /= Math.ceil(data.length / 4);
+    }
+    room.style.setProperty('--immersion-energy', Math.min(1, energy * 4).toFixed(3));
+    bars.forEach((bar, i) => {
+        let peak = 0;
+        if (playing && data?.length) {
+            const band = i % 24;
+            const start = Math.floor(band * data.length / 24);
+            const end = Math.floor((band + 1) * data.length / 24);
+            for (let j = start; j < end; j++) peak = Math.max(peak, Math.abs(data[j] - 128) / 128);
+        }
+        bar.style.transform = 'scaleY(' + Math.min(1, .035 + peak * 1.7) + ')';
+    });
     if (data?.length) {
         context.beginPath();
         const step = width > 600 ? 2 : 1;
