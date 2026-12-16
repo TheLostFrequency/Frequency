@@ -119,7 +119,8 @@ export class AudioAnalyzer {
     async resume() {
         if (!this.audioCtx) return false;
         if (this.audioCtx.state === 'running') return true;
-        if (this.resumePending) return this.resumePending;
+        // Retry resume on each explicit playback gesture, even if an earlier request is pending.
+        if (this.resumePending) { this.audioCtx.resume().catch(() => {}); return this.resumePending; }
         this.resumePending = this.resumeContext();
         try { return await this.resumePending; } finally { this.resumePending = null; }
     }
