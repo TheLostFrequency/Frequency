@@ -1,4 +1,4 @@
-.facility-bg{background:#020202 url('../assets/collection.png') center center / cover no-repeat !important}.facility-bg:before,.facility-bg:after{pointer-events:none}
+.facility-bg{background:#020202 url('../assets/Immersion.png') center center / cover no-repeat !important}.facility-bg:before,.facility-bg:after{pointer-events:none}
 
 /* FREQUENCY // ISOLATE CHAMBER BACKGROUNDS */
 /* The global facility artwork belongs only to Collection. Other rooms use their own artwork. */
@@ -17,4 +17,9 @@ body:has(#room-profile.active-room) .facility-bg {
 
 #room-collection .collection-stage {
     background:transparent !important;
+}
+
+/* V26 — portrait Collection background */
+@media (max-width: 768px) and (orientation: portrait) {
+    .facility-bg { background-image:url('../assets/Immersionmobile.png') !important; }
 }
