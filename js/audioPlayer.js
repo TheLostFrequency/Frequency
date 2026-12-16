@@ -108,7 +108,8 @@ export class AudioPlayer {
     async play() {
         try {
             this.configureAudioSession();
-            if (this.onBeforePlay) await this.onBeforePlay();
+            // Start context recovery and native playback in the same user gesture.
+            try { Promise.resolve(this.onBeforePlay?.()).catch(error => console.warn('Audio context recovery:', error)); } catch (error) { console.warn('Audio preparation:', error); }
             await this.audio.play();
         } catch (error) { console.warn('Playback prevented:', error); }
     }
