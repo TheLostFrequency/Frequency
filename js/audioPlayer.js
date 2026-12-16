@@ -8,6 +8,11 @@ export class AudioPlayer {
         this.audio.crossOrigin = 'anonymous';
         this.audio.playsInline = true;
         this.audio.volume = 1;
+        this.audio.defaultPlaybackRate = 1;
+        this.audio.playbackRate = 1;
+        this.audio.addEventListener('ratechange', () => {
+            if (this.audio.playbackRate !== 1) this.audio.playbackRate = 1;
+        });
         this.isPlaying = false;
         this.currentTime = 0;
         this.duration = 0;
@@ -94,6 +99,7 @@ export class AudioPlayer {
         if (!track?.audioUrl) return;
         this.pause();
         this.audio.src = track.audioUrl;
+        this.audio.playbackRate = 1;
         this.audio.load();
         this.currentTime = 0;
         this.duration = 0;
