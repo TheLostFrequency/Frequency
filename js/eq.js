@@ -24,7 +24,9 @@ export class AudioAnalyzer {
             // media element starts. Do not attach a post-play initializer:
             // changing the Web Audio routing after audio begins can produce
             // a brief rate/glitch on iOS.
-            this.audioElement.addEventListener('playing', () => this.resume());
+            this.audioElement.addEventListener('playing', () => {
+                if (!document.hidden && this.audioCtx?.state !== 'running') this.resume();
+            });
         }
     }
 
@@ -116,7 +118,13 @@ export class AudioAnalyzer {
 
     async resume() {
         if (!this.audioCtx) return false;
+        if (this.audioCtx.state === 'running') return true;
+        if (this.resumePending) return this.resumePending;
+        this.resumePending = this.resumeContext();
+        try { return await this.resumePending; } finally { this.resumePending = null; }
+    }
 
+    async resumeContext() {
         try {
             if (this.audioCtx.state !== 'running') {
                 await this.audioCtx.resume();
