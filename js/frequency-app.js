@@ -1227,18 +1227,19 @@ async function select(auto = false) {
 function renderWheel() {
     wheel.innerHTML = '';
     playlist.forEach((track, index) => {
-        const distance = index - currentIndex;
         const button = document.createElement('button');
         button.className = `song-item ${index === currentIndex ? 'active' : ''}`;
-        button.style.opacity = Math.max(0.12, 1 - Math.abs(distance) * 0.17);
-        button.style.transform = `translateX(${Math.min(30, Math.abs(distance) * 4)}px) scale(${Math.max(0.72, 1 - Math.abs(distance) * 0.045)})`;
-        button.innerHTML = `<strong>${esc(track.title || 'Untitled')}</strong><small>${esc(track.artist || 'Unknown Artist')}</small>`;
+        button.setAttribute("aria-label", `${track.title || "Untitled"} — ${track.artist || "Unknown Artist"}`);
+        button.setAttribute("aria-current", index === currentIndex ? "true" : "false");
+        button.innerHTML = `<img loading="lazy" decoding="async" src="${esc(cover(track))}" alt=""><strong>${esc(track.title || "Untitled")}</strong>`;
         button.addEventListener('click', () => {
             currentIndex = index;
             select(true);
         });
         wheel.appendChild(button);
     });
+    const active = wheel.querySelector('.song-item.active');
+    if (active) wheel.scrollLeft = active.offsetLeft - (wheel.clientWidth - active.offsetWidth) / 2;
 }
 
 function move(direction, auto = true) {
@@ -1250,22 +1251,11 @@ function move(direction, auto = true) {
 }
 
 selector.addEventListener('wheel', event => {
-    if (!playlist.length) return;
-    event.preventDefault();
-    move(event.deltaY > 0 ? 1 : -1, true);
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        wheel.scrollLeft += event.deltaY;
+    }
 }, { passive: false });
-
-let touchY = null;
-selector.addEventListener('pointerdown', event => {
-    touchY = event.clientY;
-    selector.setPointerCapture?.(event.pointerId);
-});
-selector.addEventListener('pointerup', event => {
-    if (touchY === null || !playlist.length) return;
-    const distance = touchY - event.clientY;
-    touchY = null;
-    if (Math.abs(distance) > 22) move(distance > 0 ? 1 : -1, true);
-});
 
 $('play-pause-btn').addEventListener('click', async () => {
     if (!playlist.length) {
