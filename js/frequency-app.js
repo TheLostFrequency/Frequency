@@ -1375,14 +1375,18 @@ function renderList() {
 
 function eqDraw() {
     const values = eq.map(input => Number(input.value));
+    eq.forEach(input => { input.parentElement.style.setProperty('--gain', ((Number(input.value)+12)/24*100)+'%'); input.setAttribute('aria-valuetext', input.value+' dB'); });
     if (analyzer.isInitialized) values.forEach((value, index) => analyzer.setBand(index, value));
     $('eq-status').textContent = values.every(value => value === 0)
         ? 'FLAT'
         : `${values.filter(value => value !== 0).length} BANDS ACTIVE`;
 }
 
-eq.forEach(input => input.addEventListener('input', eqDraw));
+const calibrationPresets = {flat:[0,0,0,0,0,0,0,0,0],bass:[6,6,4,2,0,0,0,0,0],'bass-reducer':[-6,-5,-4,-2,0,0,0,0,0],rock:[4,3,1,-2,-1,2,3,4,3],hard:[5,4,2,-2,-2,2,4,5,4],hiphop:[6,5,3,0,-1,0,2,3,2],edm:[5,4,1,-2,0,2,3,4,5],pop:[-1,0,2,3,3,2,1,0,-1],vocal:[-3,-2,-1,1,3,4,3,1,0]};
+$('eq-preset').addEventListener('change',()=>{const values=calibrationPresets[$('eq-preset').value];if(values){eq.forEach((input,i)=>input.value=values[i]);eqDraw();}});
+eq.forEach(input => input.addEventListener('input', () => {$('eq-preset').value='custom';eqDraw();}));
 $('eq-reset').addEventListener('click', () => {
+    $('eq-preset').value='flat';
     eq.forEach(input => input.value = 0);
     analyzer.reset();
     eqDraw();
