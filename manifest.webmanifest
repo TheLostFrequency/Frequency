@@ -8,8 +8,8 @@
   "theme_color": "#050505",
   "icons": [
     {
-      "src": "assets/frequency-home-icon.png",
-      "sizes": "any",
+      "src": "assets/frequency-home-icon.png?v=62",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
