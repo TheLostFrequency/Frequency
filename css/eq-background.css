@@ -5,10 +5,10 @@
     inset:0!important;
     overflow:auto!important;
     isolation:isolate;
-    background:#020202 url('../assets/Calibrationdesktop.png') center center/cover no-repeat!important;
+    background:#020202 url('../assets/Frequency_Calibration_Desktop.png') center center/cover no-repeat!important;
 }
 body:has(#room-equalizer.active-room) .facility-bg{visibility:hidden!important;}
-#room-equalizer.room-panel{background:#020202 url('../assets/Calibrationdesktop.png') center center/cover no-repeat!important;}
+#room-equalizer.room-panel{background:#020202 url('../assets/Frequency_Calibration_Desktop.png') center center/cover no-repeat!important;}
 #room-equalizer.room-panel:before{display:none!important;}
 #room-equalizer:after{
     content:"";
@@ -22,5 +22,5 @@ body:has(#room-equalizer.active-room) .facility-bg{visibility:hidden!important;}
 /* Do not position the console here. The room's flex centering owns its position. */
 
 @media(max-width:900px) and (orientation:portrait){
-#room-equalizer,#room-equalizer.room-panel{background:#020202 url('../assets/Calibrationmobile.png') center center/cover no-repeat!important;}
+#room-equalizer,#room-equalizer.room-panel{background:#020202 url('../assets/Frequency_Calibration_Mobile.png') center center/cover no-repeat!important;}
 }
