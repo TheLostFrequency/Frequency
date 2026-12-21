@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="css/player-polish.css">
     <link rel="stylesheet" href="css/list-grid.css?v=2">
     <link rel="stylesheet" href="css/nav-polish.css?v=1">
-    <link rel="stylesheet" href="css/transmission-background.css?v=13">
+
     <link rel="stylesheet" href="css/transmission-picker.css?v=1">
     <link rel="stylesheet" href="css/transmission-incoming.css?v=2">
     <link rel="stylesheet" href="css/profile-background.css?v=1">
@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="css/vignette-removal.css?v=4">
     <link rel="stylesheet" href="css/facility-enhancements.css?v=3">
     <link rel="stylesheet" href="css/transmission-alert.css?v=1">
-    <link rel="stylesheet" href="css/transmission-mobile.css?v=12">
+    <link rel="stylesheet" href="css/transmission-room.css?v=1">
 <style id="immersion-stage-2">
 /* V39: clear legacy Collection decorations; retain player and selector DOM. */
 #room-collection .architectural-ring,
@@ -419,8 +419,10 @@ html body,html body *{font-family:'Ethnocentric Rg',Arial,Helvetica,sans-serif!i
             <div class="transmission-alert-line"></div>
             <h2>TRANSMISSION DETECTED</h2>
             <p id="transmission-alert-from">FROM @UNKNOWN</p>
+            <img id="tx-alert-art" src="assets/logo.png?v=62" alt="">
             <strong id="transmission-alert-title">UNTITLED SIGNAL</strong>
             <small id="transmission-alert-artist">UNKNOWN ARTIST</small>
+            <p id="tx-note" dir="auto"></p>
             <div class="transmission-alert-actions">
                 <button id="transmission-alert-play" class="room-action" type="button">PLAY</button>
                 <button id="transmission-alert-accept" class="room-action" type="button">ACCEPT SIGNAL</button>
@@ -439,21 +441,31 @@ html body,html body *{font-family:'Ethnocentric Rg',Arial,Helvetica,sans-serif!i
         <section id="room-list" class="room room-panel"><div class="room-label"><span>02</span> ARCHIVE INDEX</div><div class="room-card list-room-card"><div class="panel-heading"><div><span class="micro-label">PRIVATE VAULT</span><h2>THE INDEX</h2></div><span id="list-count">0 SIGNALS</span></div><div class="index-layout"><div class="index-library"><input id="index-search" type="search" placeholder="SEARCH SIGNALS" aria-label="Search songs, artists and albums"><div id="list-container" class="list-container"></div></div><details id="index-preview-toggle" open><summary>SELECTED SIGNAL</summary><div id="index-preview"></div></details></div></div></section>
         <section id="room-equalizer" class="room room-panel eq-command-room"><div class="eq-room-card"><div class="calibration-title">EQUALIZER</div><div class="eq-fader-deck"><div class="eq-scale"><span>+12</span><span>+6</span><span>0</span><span>−6</span><span>−12</span></div><div class="eq-bands"><label><span>32</span><em class="eq-band-value">0 dB</em><input data-band="0" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>64</span><em class="eq-band-value">0 dB</em><input data-band="1" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>128</span><em class="eq-band-value">0 dB</em><input data-band="2" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>250</span><em class="eq-band-value">0 dB</em><input data-band="3" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>500</span><em class="eq-band-value">0 dB</em><input data-band="4" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>1K</span><em class="eq-band-value">0 dB</em><input data-band="5" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>2K</span><em class="eq-band-value">0 dB</em><input data-band="6" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>4K</span><em class="eq-band-value">0 dB</em><input data-band="7" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>16K</span><em class="eq-band-value">0 dB</em><input data-band="8" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label></div></div><div class="calibration-footer"><select id="eq-preset" aria-label="Equalizer preset"><option value="flat">FLAT / NEUTRAL</option><option value="bass">BASS BOOSTER</option><option value="bass-reducer">BASS REDUCER</option><option value="rock">ROCK</option><option value="hard">HARD</option><option value="hiphop">HIP-HOP / RAP</option><option value="edm">ELECTRONIC / DANCE</option><option value="pop">POP</option><option value="vocal">VOCAL BOOSTER</option><option value="custom">CUSTOM</option></select><span id="eq-status" aria-live="polite">FLAT</span><button id="eq-reset" type="button">RESET ↻</button></div></div></section>
         <section id="room-transmission" class="room transmission-room">
-  <div class="transmission-console" aria-label="Frequency transmission console">
-    <div class="tx-frame-line"></div>
-    <div class="tx-emitter" aria-hidden="true"><span class="tx-emitter-ring"></span><span class="tx-emitter-slot"></span><span class="tx-emitter-core"></span></div>
-    <div class="tx-heading">
-      <div><span class="micro-label">SIGNAL ROUTING SYSTEM</span><h2>TRANSMISSION</h2></div>
-      <div class="tx-live"><i></i><span>RELAY READY</span></div>
+  <canvas id="tx-light" aria-hidden="true"></canvas>
+  <button id="tx-inbox" type="button" hidden>INBOX</button>
+  <div class="tx-panel">
+    <h2>TRANSMISSION</h2>
+    <div class="transmission-search-block">
+      <label for="transmission-user-search">@</label>
+      <input id="transmission-user-search" placeholder="Search username" aria-label="Search username" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <span id="tx-lock" aria-live="polite"></span>
+      <div id="transmission-user-results" aria-hidden="true"></div>
     </div>
-    <div class="tx-route"><div class="tx-node tx-origin"><span>ORIGIN</span><strong id="transmission-origin-name">KING</strong></div><div class="tx-route-line"><i></i><i></i><i></i></div><div class="tx-node tx-destination"><span>DESTINATION</span><strong id="transmission-destination-name">@USERNAME</strong></div></div>
-    <div class="transmission-search-block"><label for="transmission-user-search">FIND FREQUENCY USER</label><div class="transmission-input-wrap"><span class="tx-input-prefix">@</span><input id="transmission-user-search" type="text" autocomplete="off" placeholder="username"><span class="transmission-search-icon" aria-hidden="true"></span></div><div id="transmission-user-results" class="transmission-results" aria-hidden="true"></div></div>
-    <div class="tx-signal-window"><div class="tx-window-top"><span>SIGNAL BAY</span><span>01</span></div><div class="transmission-art-panel"><img id="transmission-track-art" src="assets/default-art.jpg" alt=""><div class="tx-art-scan"></div></div><div class="transmission-audio-panel"><span class="audio-signal-label">ARMED SIGNAL</span><strong id="transmission-track-title">SELECT A SIGNAL</strong><small id="transmission-track-artist">NO MUSIC SELECTED</small></div></div>
-    <div class="tx-status"><span>RELAY STATUS</span><strong id="transmission-status">READY TO TRANSMIT</strong></div>
-    <div class="tx-action-pair"><button id="transmit-signal-btn" class="transmit-button tx-choose-button" type="button"><span>CHOOSE SIGNAL</span><i aria-hidden="true"></i></button><button id="transmit-now-btn" class="transmit-button tx-send-button" type="button"><span>SEND SIGNAL</span><i aria-hidden="true"></i></button></div>
-    <div class="transmission-incoming-panel" hidden><span class="transmission-incoming-anchor" aria-hidden="true"></span><div class="transmission-incoming-head"><span class="micro-label">INCOMING // PRIVATE SIGNALS</span><span id="transmission-incoming-status">RECEIVER STANDBY</span></div><div id="transmission-incoming-list" class="transmission-incoming-list"><div class="transmission-incoming-empty">NO INCOMING SIGNALS</div></div></div>
+    <button type="button" id="transmit-signal-btn">
+      <img id="transmission-track-art" src="assets/logo.png?v=62" alt="">
+      <span><strong id="transmission-track-title">SELECT A SIGNAL</strong><small id="transmission-track-artist">Choose a song</small></span>
+      <i aria-hidden="true">›</i>
+    </button>
+    <div class="tx-message">
+      <textarea rows="1" id="transmission-message" maxlength="280" aria-label="Optional message" placeholder="Add a message"></textarea>
+      <small id="tx-count">0/280</small>
+    </div>
+    <button id="transmit-now-btn" type="button" aria-live="polite">TRANSMIT</button>
   </div>
-  <div id="transmission-beam-fx" aria-hidden="true"></div><svg id="transmission-beam" class="transmission-beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tx-beam-gradient" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff0ed"></stop><stop offset=".08" stop-color="#ff5a4d"></stop><stop offset=".45" stop-color="#e52d2d"></stop><stop offset="1" stop-color="#8f171c" stop-opacity="0"></stop></linearGradient></defs><path class="tx-beam-core" pathLength="100" d="M 50 63 L 50 0"></path><path class="tx-beam-halo" d="M 50 50 L 50 0"></path><circle class="tx-beam-origin" cx="50" cy="63" r="1.2"></circle><circle class="tx-beam-pulse" cx="50" cy="63" r="2"></circle></svg>
+  <div class="transmission-incoming-panel" hidden>
+    <div class="transmission-incoming-head"><span id="transmission-incoming-status">INBOX</span><button type="button" id="tx-close">CLOSE</button></div>
+    <div id="transmission-incoming-list" class="transmission-incoming-list"></div>
+  </div>
 </section>
         <section id="room-profile" class="room room-panel"><div class="room-label"><span>05</span> CHAMBERS</div><div class="room-card profile-card"><div class="profile-emblem"><img src="assets/logo.png?v=62" alt="Frequency"></div><div class="panel-heading"><div><span class="micro-label">VAULT OWNER</span><h2 id="profile-title">PRIVATE SESSION</h2></div></div><p id="profile-status" class="profile-status">Sign in to unlock your private vault and uploads.</p><div class="auth-actions"><button id="edit-username" class="room-action hidden" type="button">CHANGE USERNAME</button><button id="auth-open" class="room-action">ENTER VAULT</button><button id="sign-out" class="room-action hidden">SIGN OUT</button></div></div></section>
     </main>
@@ -461,10 +473,10 @@ html body,html body *{font-family:'Ethnocentric Rg',Arial,Helvetica,sans-serif!i
     <dialog id="upload-dialog" class="vault-dialog"><form id="upload-form" class="dialog-card upload-manager"><button type="button" class="dialog-close" data-close="upload-dialog">×</button><div class="upload-header"><div><span class="micro-label">VAULT INTAKE</span><h2>UPLOAD SIGNALS</h2><p class="dialog-note">Drop multiple songs into the vault, then edit each signal before it is stored.</p></div><span id="upload-count" class="upload-count">0 SIGNALS</span></div><label id="audio-drop-zone" class="audio-drop-zone"><input id="audio-files" name="audio-files" type="file" multiple><span class="drop-icon">＋</span><strong>DRAG &amp; DROP AUDIO HERE</strong><small>or click to choose multiple songs</small></label><div id="upload-queue" class="upload-queue" aria-live="polite"></div><div class="upload-footer"><div id="upload-progress" class="upload-progress"></div><button id="submit-upload" class="room-action" type="submit" disabled>UPLOAD ALL TO VAULT</button></div></form></dialog>
     <dialog id="auth-dialog" class="vault-dialog"><form id="auth-form" class="dialog-card"><button type="button" class="dialog-close" data-close="auth-dialog">×</button><span class="micro-label">PRIVATE ACCESS</span><h2>ENTER FREQUENCY</h2><p class="dialog-note">Use an email and password to access your private vault.</p><label>EMAIL<input id="auth-email" type="email" required></label><label>PASSWORD<input id="auth-password" type="password" required minlength="6"></label><div class="auth-actions"><button id="auth-signin" class="room-action" type="submit">SIGN IN</button><button id="auth-signup" class="room-action secondary" type="button">CREATE VAULT</button></div><div id="auth-message" class="upload-progress"></div></form></dialog>
     <dialog id="username-dialog" class="vault-dialog"><form id="username-form" class="dialog-card"><button type="button" class="dialog-close" data-close="username-dialog">×</button><span class="micro-label">IDENTITY // FREQUENCY STATION</span><h2>CHANGE USERNAME</h2><p class="dialog-note">Your username is how other Frequency stations find you for signal transmissions.</p><label>USERNAME<div class="username-input-wrap"><span>@</span><input id="username-input" type="text" autocomplete="off" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="YOURNAME" required></div></label><div id="username-message" class="upload-progress"></div><div class="auth-actions"><button class="room-action" type="submit">SAVE USERNAME</button></div></form></dialog>
-    <script type="module" src="js/frequency-app.js?v=56"></script>
+    <script type="module" src="js/frequency-app.js?v=65"></script>
     <script type="module" src="js/eq-visualizer.js?v=2"></script>
     <script type="module" src="js/eq-presets.js?v=3"></script>
     <script type="module" src="js/mobile-enhancements.js?v=5"></script>
-    <dialog id="transmission-dialog" class="vault-dialog"><form id="transmission-form" class="dialog-card transmission-picker"><button type="button" class="dialog-close" data-close="transmission-dialog">×</button><div class="upload-header"><div><span class="micro-label">OUTGOING // PRIVATE SIGNAL</span><h2>PREPARE TRANSMISSION</h2><p class="dialog-note">Choose a signal from your private vault and send it directly to the selected Frequency station.</p></div></div><div class="transmission-picker-destination"><span class="micro-label">DESTINATION</span><strong id="transmission-picker-destination">@WAITING</strong></div><div class="transmission-picker-label"><span class="micro-label">SELECT SIGNAL</span></div><div id="transmission-track-list" class="transmission-track-list"></div><label class="transmission-message-label">MESSAGE <span>OPTIONAL</span><textarea id="transmission-message" maxlength="280" placeholder="Leave a note with the signal..."></textarea></label><div id="transmission-message-status" class="upload-progress"></div><div class="auth-actions"><button id="confirm-transmission" class="room-action" type="submit">TRANSMIT SIGNAL</button></div></form></dialog>
+    <dialog id="transmission-dialog" class="vault-dialog"><form id="transmission-form" class="dialog-card transmission-picker"><button type="button" class="dialog-close" data-close="transmission-dialog">×</button><div class="upload-header"><div><span class="micro-label">OUTGOING // PRIVATE SIGNAL</span><h2>SELECT A SIGNAL</h2><p class="dialog-note">Choose a song to load into the console.</p></div></div><div class="transmission-picker-destination"><span class="micro-label">DESTINATION</span><strong id="transmission-picker-destination">@WAITING</strong></div><div class="transmission-picker-label"><span class="micro-label">SELECT SIGNAL</span></div><div id="transmission-track-list" class="transmission-track-list"></div></form></dialog>
 </body>
 </html>

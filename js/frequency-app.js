@@ -1,3 +1,4 @@
+import { animateSignal, armSound } from './transmission-fx.js?v=1';
 import { AudioPlayer } from './audioPlayer.js?v=49';
 import { AudioAnalyzer } from './eq.js?v=51';
 import { supabase } from './supabaseClient.js';
@@ -300,17 +301,19 @@ function syncTransmissionDestination() {
     const pickerDestination = $('transmission-picker-destination');
     if (pickerDestination) pickerDestination.textContent = label;
 
-    const state = document.querySelector('.transmission-state');
-    if (state) {
-        state.textContent = transmissionRecipientId ? 'DESTINATION LOCKED' : 'READY';
-        state.classList.toggle('locked', !!transmissionRecipientId);
-    }
-
-    const status = $('transmission-status');
-    if (status && !transmissionTrack) {
-        status.textContent = transmissionRecipientId ? 'DESTINATION LOCKED // SELECT A SIGNAL' : 'READY TO TRANSMIT';
-    }
+    $('tx-lock').textContent = transmissionRecipientId ? 'LOCKED' : '';
 }
+
+$("transmission-track-art").onerror = function () { this.onerror = null; this.src = "assets/logo.png?v=62"; };
+const txMessage = $('transmission-message');
+const txSend = $('transmit-now-btn');
+const txInbox = $('tx-inbox');
+const txPanel = document.querySelector('.transmission-incoming-panel');
+txMessage.addEventListener('input', () => {
+    $('tx-count').textContent = txMessage.value.length + '/280';
+});
+txInbox.onclick = () => { txPanel.hidden = false; };
+$('tx-close').onclick = () => { txPanel.hidden = true; };
 
 function renderTransmissionTracks() {
     const list = $('transmission-track-list');
@@ -322,9 +325,9 @@ function renderTransmissionTracks() {
 
     list.innerHTML = playlist.map((track, index) =>
         '<button type="button" class="transmission-track-option ' + (transmissionTrack?.id === track.id ? 'selected' : '') + '" data-track-index="' + index + '">' +
-        '<img src="' + esc(cover(track)) + '" alt="">' +
+        '<img src="' + esc(track._coverUrl || 'assets/logo.png?v=62') + '" alt="">' +
         '<span><strong>' + esc(track.title || 'Untitled') + '</strong><small>' + esc(track.artist || 'Unknown Artist') + '</small></span>' +
-        '<em>' + (transmissionTrack?.id === track.id ? 'SELECTED' : 'SEND') + '</em></button>'
+        '<em>' + (transmissionTrack?.id === track.id ? 'SELECTED' : 'SELECT') + '</em></button>'
     ).join('');
 
     list.querySelectorAll('.transmission-track-option').forEach(button => {
@@ -333,21 +336,11 @@ function renderTransmissionTracks() {
             $('transmission-track-title').textContent = transmissionTrack?.title || 'SELECT A SIGNAL';
             $('transmission-track-artist').textContent = transmissionTrack?.artist || 'NO MUSIC SELECTED';
             const art = $('transmission-track-art');
-            if (art) art.src = cover(transmissionTrack);
-            const status = $('transmission-status');
-            if (status) status.textContent = transmissionTrack ? 'SIGNAL ARMED // READY TO TRANSMIT' : 'READY TO TRANSMIT';
-            // Keep the selector available so the sender can change the
-            // signal at any time before sending. It becomes CHANGE SIGNAL
-            // once a track has been armed.
-            const chooseButton = $('transmit-signal-btn');
-            if (chooseButton) {
-                chooseButton.classList.remove('hidden');
-                const label = chooseButton.querySelector('span');
-                if (label) label.textContent = 'CHANGE SIGNAL';
-            }
+            if (art) art.src = transmissionTrack?._coverUrl || 'assets/logo.png?v=62';
+            $('transmit-signal-btn').setAttribute('aria-label', 'Change signal: ' + transmissionTrack.title);
             renderTransmissionTracks();
             $('transmission-dialog').close();
-            toast('Signal selected: ' + (transmissionTrack?.title || 'Untitled'));
+
         });
     });
 }
@@ -366,188 +359,60 @@ async function openTransmissionPicker() {
     // or newly uploaded signals are always available for selection.
     if (!playlist.length) await load();
 
-    // Default to the currently selected song when possible, while still
-    // allowing the user to choose a different signal.
-    if (!transmissionTrack && playlist.length) {
-        transmissionTrack = playlist[
-            Math.max(0, Math.min(currentIndex, playlist.length - 1))
-        ] || playlist[0];
-    }
-
-    if (transmissionTrack) {
-        $('transmission-track-title').textContent = transmissionTrack.title || 'SELECT A SIGNAL';
-        $('transmission-track-artist').textContent = transmissionTrack.artist || 'NO MUSIC SELECTED';
-        const art = $('transmission-track-art');
-        if (art) art.src = cover(transmissionTrack);
-    }
-
     renderTransmissionTracks();
-    $('transmission-message').value = '';
-    $('transmission-message-status').textContent = '';
     $('transmission-dialog').showModal();
 }
 
-document.querySelector('.transmission-signal')?.addEventListener('click', openTransmissionPicker);
 $('transmit-signal-btn').addEventListener('click', openTransmissionPicker);
+$('transmission-form').addEventListener('submit', event => event.preventDefault());
 
-// The main Transmission console now has two explicit actions:
-// choose a signal first, then send it directly from the console.
-$('transmit-now-btn')?.addEventListener('click', () => {
+txSend.addEventListener('click', async () => {
     if (transmissionSending) return;
-    if (!authUser) {
+    if (!authUser || !supabase) {
         $('auth-dialog').showModal();
-        toast('Enter your vault before transmitting.');
         return;
     }
     if (!transmissionRecipientId) {
-        if ($('transmission-status')) $('transmission-status').textContent = 'SELECT A DESTINATION FIRST';
-        toast('Select a Frequency station first.');
+        toast('Select a username from the search results.');
+        transmissionSearch.focus();
         return;
     }
-    if (!transmissionTrack) {
-        if ($('transmission-status')) $('transmission-status').textContent = 'CHOOSE A SIGNAL FIRST';
-        toast('Choose a signal before sending.');
-        return;
-    }
-    $('transmission-form').requestSubmit();
-});
+    if (!transmissionTrack) return openTransmissionPicker();
+    armSound();
+    hideTransmissionResults();
 
-$('transmission-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    if (transmissionSending) return;
-    if (!authUser || !supabase) return;
-
-    if (!transmissionRecipientId) {
-        $('transmission-message-status').textContent = 'SELECT A DESTINATION FIRST.';
-        return;
-    }
-    if (!transmissionTrack) {
-        $('transmission-message-status').textContent = 'SELECT A SIGNAL FIRST.';
-        return;
-    }
-
-    const button = $('confirm-transmission');
     transmissionSending = true;
-    button.disabled = true;
-    $('transmission-message-status').textContent = 'OPENING PRIVATE CHANNEL...';
+    const controls = [txSend, txMessage, transmissionSearch, $('transmit-signal-btn')];
+    controls.forEach(el => el.disabled = true);
+    txSend.textContent = 'CONNECTING…';
+    try {
+        const { error } = await supabase.from('transmissions').insert({
+            sender_id: authUser.id,
+            recipient_id: transmissionRecipientId,
+            track_id: transmissionTrack.id,
+            title: transmissionTrack.title || 'Untitled',
+            artist: transmissionTrack.artist || 'Unknown Artist',
+            album: transmissionTrack.album || null,
+            audio_path: transmissionTrack.audio_path,
+            cover_path: transmissionTrack.cover_path || null,
+            message: txMessage.value.trim() || null
+        });
+        if (error) throw error;
+        txMessage.value = '';
+        txMessage.dispatchEvent(new Event('input'));
+        txSend.textContent = 'TRANSMITTING';
+        await animateSignal(false).catch(console.warn);
+        txSend.textContent = 'SIGNAL SENT';
 
-    const { error } = await supabase.from('transmissions').insert({
-        sender_id: authUser.id,
-        recipient_id: transmissionRecipientId,
-        track_id: transmissionTrack.id,
-        title: transmissionTrack.title || 'Untitled',
-        artist: transmissionTrack.artist || 'Unknown Artist',
-        album: transmissionTrack.album || null,
-        audio_path: transmissionTrack.audio_path,
-        cover_path: transmissionTrack.cover_path || null,
-        message: $('transmission-message').value.trim() || null
-    });
-
-    if (error) {
-        console.error('Transmission failed:', error);
-        $('transmission-message-status').textContent = error.message || 'TRANSMISSION FAILED.';
-        button.disabled = false;
+        await new Promise(resolve => setTimeout(resolve, 1100));
+    } catch (error) {
+        console.error('Transmission failed', error);
+        toast('Could not send. Your message is still here.');
+    } finally {
+        controls.forEach(el => el.disabled = false);
         transmissionSending = false;
-        return;
+        txSend.textContent = 'TRANSMIT';
     }
-
-    $('transmission-dialog').close();
-    button.disabled = false;
-    transmissionSending = false;
-
-    // Keep the successful transmission visible long enough to be unmistakable.
-    const sentTo = transmissionRecipientUsername || 'UNKNOWN STATION';
-    if ($('transmission-status')) $('transmission-status').textContent = 'SIGNAL TRANSMITTED // SENT TO @' + sentTo;
-    toast('TRANSMISSION COMPLETE // SIGNAL SENT TO @' + sentTo);
-
-    // Launch a completely independent viewport beam. This is intentionally
-    // created at send-time instead of relying on the room SVG or a clipped
-    // child element, so the effect is visible even on mobile/iOS.
-    const launchBeam = () => {
-        const roomElement = $('room-transmission');
-        const emitter = roomElement?.querySelector('.tx-emitter');
-        if (!roomElement || !emitter) return;
-
-        const emitterRect = emitter.getBoundingClientRect();
-        if (!emitterRect.width || !emitterRect.height) return;
-
-        const x = emitterRect.left + emitterRect.width / 2;
-        const originY = Math.max(8, emitterRect.top + emitterRect.height * 0.12);
-        const nav = document.querySelector('.facility-nav');
-        const navRect = nav?.getBoundingClientRect();
-        const beamTop = Math.max(0, (navRect?.bottom ?? 0) + 2);
-        const height = Math.max(20, originY - beamTop);
-
-        const beamFx = document.createElement('div');
-        beamFx.id = 'frequency-send-beam';
-        beamFx.setAttribute('aria-hidden', 'true');
-        Object.assign(beamFx.style, {
-            position: 'fixed',
-            left: (x - 5) + 'px',
-            top: beamTop + 'px',
-            width: '10px',
-            height: height + 'px',
-            zIndex: '2147483647',
-            pointerEvents: 'none',
-            display: 'block',
-            opacity: '0',
-            transform: 'scaleY(0)',
-            transformOrigin: '50% 100%',
-            borderRadius: '999px',
-            background: 'linear-gradient(to top, rgba(255,248,246,1) 0%, rgba(255,62,48,1) 8%, rgba(218,28,28,.9) 30%, rgba(145,12,20,.65) 62%, rgba(90,8,14,0) 100%)',
-            boxShadow: '0 0 5px rgba(255,72,55,1), 0 0 16px rgba(220,30,30,.95), 0 0 38px rgba(150,20,25,.7)',
-            transition: 'transform .68s cubic-bezier(.12,.78,.18,1), opacity .08s linear'
-        });
-
-        document.body.appendChild(beamFx);
-
-        // Force layout before starting the animation so iOS/Safari cannot
-        // collapse the initial state and skip the transition.
-        void beamFx.offsetHeight;
-        requestAnimationFrame(() => {
-            beamFx.style.opacity = '1';
-            beamFx.style.transform = 'scaleY(1)';
-        });
-
-        // Add a bright emitter flash at the physical launch point.
-        const flash = document.createElement('div');
-        flash.id = 'frequency-send-flash';
-        flash.setAttribute('aria-hidden', 'true');
-        Object.assign(flash.style, {
-            position: 'fixed',
-            left: (x - 11) + 'px',
-            top: (emitterRect.top + emitterRect.height * 0.12 - 11) + 'px',
-            width: '22px',
-            height: '22px',
-            zIndex: '2147483646',
-            pointerEvents: 'none',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(255,245,242,1) 0%, rgba(255,70,55,.95) 18%, rgba(215,30,30,.5) 42%, rgba(120,10,18,0) 72%)',
-            opacity: '0',
-            transform: 'scale(.45)',
-            transition: 'transform .18s ease-out, opacity .18s ease-out'
-        });
-        document.body.appendChild(flash);
-        void flash.offsetHeight;
-        requestAnimationFrame(() => {
-            flash.style.opacity = '1';
-            flash.style.transform = 'scale(1.35)';
-        });
-
-        window.setTimeout(() => {
-            beamFx.style.opacity = '0';
-            flash.style.opacity = '0';
-            flash.style.transform = 'scale(1.8)';
-        }, 700);
-
-        window.setTimeout(() => {
-            beamFx.remove();
-            flash.remove();
-        }, 1050);
-    };
-
-
-    launchBeam();
 });
 
 async function handleIncomingTransmission(item, action, row) {
@@ -588,12 +453,17 @@ async function handleIncomingTransmission(item, action, row) {
         return false;
     }
 
-    row?.remove();
+    const rowToRemove = row || Array.from($('transmission-incoming-list').children)
+        .find(el => el.dataset.transmissionId === String(item.id));
+    rowToRemove?.remove();
+    incomingTransmissionItems.delete(item.id);
+    txInbox.textContent = 'INBOX · ' + incomingTransmissionItems.size;
 
     const container = $('transmission-incoming-list');
     const panel = document.querySelector('.transmission-incoming-panel');
     if (container && !container.querySelector('.transmission-incoming-item')) {
         container.innerHTML = '';
+        txInbox.hidden = true;
         panel?.classList.remove('has-signal');
         if (panel) panel.hidden = true;
         if ($('transmission-incoming-status')) $('transmission-incoming-status').textContent = 'RECEIVER STANDBY';
@@ -726,7 +596,18 @@ async function showTransmissionAlert(item) {
     $('transmission-alert-from').textContent = 'FROM @' + (item._senderUsername || 'UNKNOWN STATION');
     $('transmission-alert-title').textContent = item.title || 'UNTITLED SIGNAL';
     $('transmission-alert-artist').textContent = item.artist || 'UNKNOWN ARTIST';
-    alert.hidden = false;
+    $('tx-alert-art').src = 'assets/logo.png?v=62';
+    if (item.cover_path) signedUrl('covers', item.cover_path).then(url => {
+        if (url && transmissionAlertItem === item) $('tx-alert-art').src = url;
+    }).catch(() => {});
+    $('tx-note').textContent = item.message || '';
+    for (const [key, label] of [['play','PLAY'], ['accept','ACCEPT SIGNAL'], ['decline','DECLINE']]) {
+        const button = $('transmission-alert-' + key);
+        button.disabled = false;
+        button.textContent = label;
+    }
+    if (!transmissionSending) await animateSignal(true).catch(console.warn);
+    if (transmissionAlertItem === item) alert.hidden = false;
 }
 
 async function loadIncomingTransmissions() {
@@ -744,12 +625,16 @@ async function loadIncomingTransmissions() {
 
     if (error) {
         console.warn('Incoming transmissions failed:', error);
+        txInbox.hidden = true;
         panel?.classList.remove('has-signal');
         if (panel) panel.hidden = true;
         return;
     }
 
     if (!data?.length) {
+        incomingTransmissionItems.clear();
+        closeTransmissionAlert();
+        txInbox.hidden = true;
         panel?.classList.remove('has-signal');
         if (panel) panel.hidden = true;
         container.innerHTML = '';
@@ -775,7 +660,8 @@ async function loadIncomingTransmissions() {
 
     if (status) status.textContent = data.length + ' INCOMING SIGNAL' + (data.length === 1 ? '' : 'S');
     panel?.classList.add('has-signal');
-    if (panel) panel.hidden = false;
+    txInbox.hidden = false;
+    txInbox.textContent = 'INBOX · ' + data.length;
 
     container.innerHTML = data.map(item => {
         const sender = names[item.sender_id] || 'UNKNOWN STATION';
@@ -796,9 +682,10 @@ async function loadIncomingTransmissions() {
         row.querySelector('.transmission-received-play')?.addEventListener('click', async event => {
             event.currentTarget.disabled = true;
             event.currentTarget.textContent = 'PLAYING...';
+            const button = event.currentTarget;
             const ok = await playReceivedTransmission(item);
-            event.currentTarget.disabled = false;
-            event.currentTarget.textContent = ok ? 'PLAY' : 'RETRY';
+            button.disabled = false;
+            button.textContent = ok ? 'PLAY' : 'RETRY';
         });
         row.querySelector('.transmission-received-accept')?.addEventListener('click', () => {
             handleIncomingTransmission(item, 'accept', row);
@@ -811,6 +698,7 @@ async function loadIncomingTransmissions() {
 
 function startIncomingTransmissionPolling() {
     clearInterval(incomingTransmissionPollTimer);
+    txInbox.hidden = txPanel.hidden = true;
     incomingTransmissionItems.clear();
     closeTransmissionAlert();
     if (!authUser) return;
@@ -859,7 +747,7 @@ function showTransmissionResults(rows) {
         transmissionSearch.value = username;
         hideTransmissionResults();
         transmissionSearch.blur();
-        toast('Destination locked: @' + username);
+
     };
 }
 
@@ -883,6 +771,7 @@ async function searchTransmissionUsers() {
         .order('username')
         .limit(6);
 
+    if (document.activeElement !== transmissionSearch || transmissionRecipientId || term !== transmissionSearch.value.trim().replace(/^@+/, '').toLowerCase()) return;
     if (error) {
         console.warn('Transmission user search failed:', error);
         showTransmissionResults([]);
@@ -893,12 +782,17 @@ async function searchTransmissionUsers() {
 }
 
 transmissionSearch.addEventListener('input', () => {
+    transmissionRecipientId = transmissionRecipientUsername = '';
+    syncTransmissionDestination();
+    hideTransmissionResults();
     clearTimeout(transmissionSearchTimer);
     transmissionSearchTimer = window.setTimeout(searchTransmissionUsers, 180);
 });
 
 transmissionSearch.addEventListener('focus', () => {
-    if (transmissionSearch.value.trim()) searchTransmissionUsers();
+    armSound();
+    if (transmissionRecipientId) transmissionSearch.select();
+    else if (transmissionSearch.value.trim()) searchTransmissionUsers();
 });
 
 document.addEventListener('click', event => {
@@ -909,19 +803,21 @@ $('transmission-alert-play')?.addEventListener('click', async event => {
     if (!transmissionAlertItem) return;
     event.currentTarget.disabled = true;
     event.currentTarget.textContent = 'PLAYING...';
+    const button = event.currentTarget;
     const ok = await playReceivedTransmission(transmissionAlertItem);
-    event.currentTarget.disabled = false;
-    event.currentTarget.textContent = ok ? 'PLAY' : 'RETRY';
+    button.disabled = false;
+    button.textContent = ok ? 'PLAY' : 'RETRY';
 });
 
 $('transmission-alert-accept')?.addEventListener('click', async event => {
     if (!transmissionAlertItem) return;
     event.currentTarget.disabled = true;
     event.currentTarget.textContent = 'ACCEPTING...';
+    const button = event.currentTarget;
     const ok = await handleIncomingTransmission(transmissionAlertItem, 'accept', null);
     if (!ok) {
-        event.currentTarget.disabled = false;
-        event.currentTarget.textContent = 'ACCEPT SIGNAL';
+        button.disabled = false;
+        button.textContent = 'ACCEPT SIGNAL';
     } else closeTransmissionAlert();
 });
 
@@ -929,10 +825,11 @@ $('transmission-alert-decline')?.addEventListener('click', async event => {
     if (!transmissionAlertItem) return;
     event.currentTarget.disabled = true;
     event.currentTarget.textContent = 'DECLINING...';
+    const button = event.currentTarget;
     const ok = await handleIncomingTransmission(transmissionAlertItem, 'decline', null);
     if (!ok) {
-        event.currentTarget.disabled = false;
-        event.currentTarget.textContent = 'DECLINE';
+        button.disabled = false;
+        button.textContent = 'DECLINE';
     } else closeTransmissionAlert();
 });
 

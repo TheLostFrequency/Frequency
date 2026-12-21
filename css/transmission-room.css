@@ -1,0 +1,79 @@
+/* Keep the artwork, controls and beam in the same room coordinate system. */
+#room-transmission {
+  padding:0; overflow:hidden; isolation:isolate; container-type:size;
+  background:#050506 url('../assets/transmission-desktop.png') center / 100% 100% no-repeat;
+}
+#tx-light {position:absolute; inset:0; width:100%; height:100%; pointer-events:none; --source:.478; --sky:.088}
+.tx-panel {
+  position:absolute; left:50%; transform:translateX(-50%); top:56.2%; width:38%; height:28.5%;
+  display:grid; grid-template-rows:15fr 19fr 22fr 21fr 23fr; gap:.85cqh;
+  color:#fff; font-size:clamp(10px,min(1.25cqw,1.85cqh),18px);
+}
+.tx-panel > * {min-width:0; min-height:0; margin:0}
+.tx-panel h2 {display:grid; place-items:center; font-size:min(2cqw,2.75cqh); letter-spacing:.2em; font-weight:400; line-height:1}
+.tx-panel button, #tx-close, #tx-inbox {color:#fff; cursor:pointer; font-size:inherit}
+.tx-panel button:disabled {cursor:wait}
+.tx-panel :focus-visible {outline:1px solid white; outline-offset:1px}
+.transmission-search-block,.tx-message,#transmit-signal-btn {
+  display:flex; align-items:center; gap:.65em; padding:0 .8em; background:linear-gradient(#171618ee,#0b0a0dee);
+  border:1px solid #4c373b; border-radius:3px; position:relative;
+}
+.transmission-search-block:focus-within,.tx-message:focus-within,#transmit-signal-btn:hover {border-color:#fa3c48}
+.transmission-search-block {z-index:4}
+.transmission-search-block label,#tx-lock {color:#ff5961}
+#tx-lock,.tx-message small {font:600 .85em monospace}
+.tx-message small {color:#c5bbc0}
+#transmission-user-search,#transmission-message {
+  flex:1; min-width:0; width:100%; padding:0; margin:0; background:none; border:none; color:white;
+  font:normal clamp(13px,1.9cqh,18px)/1.2 Arial,sans-serif; outline:none; text-transform:none; letter-spacing:normal; resize:none;
+}
+#transmission-message {height:100%; padding-block:.35em}
+.tx-panel ::placeholder {color:#c4bcbf; opacity:1}
+#transmission-user-results {position:absolute; top:100%; left:-1px; right:-1px; background:#0a090b; max-height:23cqh; overflow:auto; box-shadow:0 10px 22px #000}
+.transmission-user-result,.transmission-no-results {display:block; width:100%; text-align:left; padding:12px; border:1px solid #573034; background:#141115; font:15px Arial,sans-serif}
+.transmission-user-result:hover {background:#550618}
+.transmission-user-result small {display:none}
+#transmit-signal-btn {text-align:left; border-left:2px solid #dc2334}
+#transmission-track-art {height:87%; width:auto; aspect-ratio:1; object-fit:cover}
+#transmit-signal-btn span {min-width:0; flex:1}
+#transmit-signal-btn strong,#transmit-signal-btn small {display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:400}
+#transmit-signal-btn small {font:normal .98em Arial,sans-serif; color:#c5babc}
+#transmit-signal-btn i {font:24px Arial; color:#ff5361}
+#transmit-now-btn {
+  padding:0; letter-spacing:.18em; font-size:1.18em; clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%);
+  background:linear-gradient(#b71022,#670310 60%,#950510); border:1px solid #ff3847;
+  box-shadow:inset 0 0 16px #ff152d60; text-shadow:0 1px 3px black;
+}
+#transmit-now-btn:hover,#transmit-now-btn:focus-visible {filter:brightness(1.35)}
+#tx-inbox,#tx-close {background:#19090d; border:1px solid #ba2639; font-size:11px; padding:10px}
+#tx-inbox {position:absolute; top:3%; right:3%}
+#tx-note,.transmission-incoming-copy p {font:15px/1.4 Arial,sans-serif; overflow-wrap:anywhere; white-space:pre-wrap; max-height:20dvh; overflow:auto; text-transform:none}
+.transmission-alert-card {max-height:90dvh; overflow:auto}
+@media (orientation:portrait) {
+  #room-transmission {background-image:url('../assets/transmission-mobile.png')}
+  #tx-light {--source:.418; --sky:.105}
+  .tx-panel {top:47.7%; height:36.5%; width:61%; font-size:clamp(10px,min(2.9cqw,2cqh),18px); gap:1cqh}
+  .tx-panel h2 {font-size:min(3.5cqw,2.5cqh); letter-spacing:.12em}
+  #transmission-user-search,#transmission-message {font-size:16px}
+  #transmission-message {padding-block:max(2px,calc(3.3cqh - 10px))}
+  #transmission-user-results {top:auto; bottom:100%; max-height:29cqh}
+}
+@container (height < 540px) {
+  .tx-panel {top:45%; width:min(84%,520px); height:53%; background:#080709fa; padding:1cqh 3cqw; border:1px solid #73212b}
+  .tx-panel h2 {font-size:3.5cqh}
+  #transmit-signal-btn small {display:none}
+  #transmission-message {padding:1px 0}
+}
+/* Preserve case and legibility of usernames, track metadata and notes. */
+#transmission-user-search,#transmission-message,#tx-count,#tx-note,
+#transmit-signal-btn small,#transmit-signal-btn i,.transmission-incoming-copy p,
+#transmission-user-results * {font-family:Arial,sans-serif!important}
+#transmission-track-title {font-size:.92em}
+#tx-count {font-size:11px}
+#transmission-user-results strong {overflow-wrap:anywhere}
+#transmission-dialog .transmission-track-option {grid-template-columns:46px minmax(0,1fr) auto}
+#transmission-dialog .transmission-track-option img {width:46px;height:46px}
+#transmission-picker-destination {overflow-wrap:anywhere; max-width:100%}
+#transmission-alert-title,#transmission-alert-from {overflow-wrap:anywhere}
+#transmission-alert .transmission-alert-card:before {pointer-events:none}
+#tx-alert-art {display:block;margin:12px auto;width:clamp(54px,10dvh,100px);aspect-ratio:1;object-fit:cover}
