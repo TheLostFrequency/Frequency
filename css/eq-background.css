@@ -22,5 +22,5 @@ body:has(#room-equalizer.active-room) .facility-bg{visibility:hidden!important;}
 /* Do not position the console here. The room's flex centering owns its position. */
 
 @media(max-width:900px) and (orientation:portrait){
-#room-equalizer,#room-equalizer.room-panel{background:#020202 url('../assets/Frequency_Calibration_Mobile.png') center center/cover no-repeat!important;}
+#room-equalizer,#room-equalizer.room-panel{background:#020202 url('../assets/Frequency_Calibration_Mobile_Engraved.webp') center center/cover no-repeat!important;}
 }
