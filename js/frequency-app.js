@@ -1076,7 +1076,20 @@ async function load() {
     loadIncomingTransmissions();
 }
 
+$('open-share').addEventListener('click', async () => {
+    const track = playlist[currentIndex];
+    if (!track) return;
+    try {
+        const { previewCard } = await import('./share-card.js?v=1');
+        if (authUser && track === playlist[currentIndex]) previewCard(track, signedUrl);
+    } catch {
+        toast('Could not load Share. Please try again.');
+    }
+});
+
 function renderEmpty() {
+    $('open-share').hidden = true;
+    if ($('share-dialog').open) $('share-dialog').close();
     playlist = [];
     currentIndex = 0;
     $('current-album-art').src = 'assets/default-art.jpg';
@@ -1099,6 +1112,7 @@ async function select(auto = false) {
         return;
     }
 
+    $('open-share').hidden = false;
     const token = ++selectionToken;
     const art = cover(track);
     $('current-album-art').src = art;
