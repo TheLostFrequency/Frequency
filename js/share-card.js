@@ -1,3 +1,4 @@
+const reportShareError=()=>window.dispatchEvent(new CustomEvent('frequency-fault',{detail:'Share'}));
 // The frame contains the approved grooves, waveform, emblem and footer.
 // Render locally. Only the selected PNG or MP4 reaches the share sheet.
 const dialog = document.getElementById('share-dialog');
@@ -392,7 +393,7 @@ create.onclick=async()=>{
     clearMovie();
     start.disabled=listen.disabled=true;
     create.textContent='CANCEL';
-    create.onclick=()=>s.cancel?.();
+    s.userCancelled=false; create.onclick=()=>{s.userCancelled=true;s.cancel?.()};
     try {
         await s.ctx.resume();
         if (session!==s) return;
@@ -405,6 +406,7 @@ create.onclick=async()=>{
         offer(blob,s.url,'Frequency.mp4');
         feedback.textContent=share.hidden?'Play to preview. Save to post from Photos.':'';
     } catch {
+        if(session===s && !s.userCancelled) reportShareError();
         if(session===s) feedback.textContent='Recording stopped. Keep this window open and try again.';
     } finally {
         if(session===s) {
@@ -471,6 +473,7 @@ export async function previewCard(track,signedUrl,pausePlayer) {
                 selectClip();
             } catch {
                 if(session===s) {
+                    reportShareError();
                     reset();
                     offer(png,previewUrl,'Frequency.png');
                     feedback.textContent='Could not load this audio. Try Video again or choose another track.';
@@ -478,6 +481,7 @@ export async function previewCard(track,signedUrl,pausePlayer) {
             }
         };
     } catch {
+        if(request===generation) reportShareError();
         if(request===generation) feedback.textContent='Could not prepare the card. Close and try again.';
     }
 }

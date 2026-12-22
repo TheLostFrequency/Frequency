@@ -4,6 +4,8 @@ import { AudioAnalyzer } from './eq.js?v=51';
 import { supabase } from './supabaseClient.js';
 
 const player = new AudioPlayer();
+import {installOverseer} from './overseer.js?v=1';
+const fault = detail => window.dispatchEvent(new CustomEvent('frequency-fault',{detail}));
 const analyzer = new AudioAnalyzer(player.audio);
 // Build the EQ/visualizer signal chain as soon as the app loads. The AudioContext
 // may begin suspended on iOS, but the actual graph is already connected before
@@ -391,6 +393,7 @@ txSend.addEventListener('click', async () => {
 
         await new Promise(resolve => setTimeout(resolve, 1100));
     } catch (error) {
+        fault('Transmission');
         console.error('Transmission failed', error);
         toast('Could not send. Your message is still here.');
     } finally {
@@ -1005,6 +1008,7 @@ async function load() {
 
     if (error) {
         renderEmpty();
+        fault('Library');
         toast('Could not read the vault.');
         console.error('Vault load failed:', error);
         return;
@@ -1042,9 +1046,10 @@ $('open-share').addEventListener('click', async () => {
     const track = playlist[currentIndex];
     if (!track) return;
     try {
-        const { previewCard } = await import('./share-card.js?v=3');
+        const { previewCard } = await import('./share-card.js?v=4');
         if (authUser && track === playlist[currentIndex]) previewCard(track, signedUrl, () => player.pause());
     } catch {
+        fault('Share');
         toast('Could not load Share. Please try again.');
     }
 });
@@ -1093,6 +1098,7 @@ async function select(auto = false) {
 
     if (!audioUrl) {
         $('player-status-label').textContent = 'SIGNAL UNAVAILABLE';
+        fault('Playback');
         toast('Could not open this signal.');
         return;
     }
@@ -1512,6 +1518,7 @@ $('upload-form').addEventListener('submit', async event => {
         await load();
         toast(total + ' ' + (total === 1 ? 'signal' : 'signals') + ' added to the vault.');
     } catch (error) {
+        fault('Upload');
         console.error('Signal upload failed:', error);
         $('upload-progress').textContent = error.message || 'Upload failed. The remaining signals are still in the queue.';
         renderUploadQueue();
@@ -1522,6 +1529,7 @@ $('upload-form').addEventListener('submit', async event => {
 
 renderUploadQueue();
 
+installOverseer(supabase,player);
 supabase?.auth.onAuthStateChange((_event, sessionData) => {
     authUser = sessionData?.user || null;
     profile();
