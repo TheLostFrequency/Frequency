@@ -1123,7 +1123,10 @@ async function select(auto = false) {
     $('player-artist').textContent = track.artist || 'UNKNOWN ARTIST';
     $('player-status-label').textContent = 'LOADING';
 
-    const audioUrl = await signedUrl('audio', track.audio_path);
+    // A ready URL lets play() run synchronously inside the tap on Safari.
+    const cached = signedUrlCache.get('audio:' + track.audio_path);
+    const audioUrl = cached?.expiresAt > Date.now()
+        ? cached.url : await signedUrl('audio', track.audio_path);
     if (token !== selectionToken) return;
 
     if (!audioUrl) {
@@ -1271,6 +1274,8 @@ $('waveform-container').addEventListener('click', event => {
     player.seek((event.clientX - rect.left) / rect.width * player.duration);
 });
 
+const tapToPlay = matchMedia('(max-width:900px) and (pointer:coarse), (max-height:500px) and (pointer:coarse)');
+let visibleIndexRows;
 let indexSelection = -1;
 function renderList() {
     const search = $('index-search');
@@ -1293,12 +1298,32 @@ function renderList() {
         const matches = playlist.map((track,index)=>({track,index})).filter(({track})=>[track.title,track.artist,track.album].some(v=>String(v||'').toLowerCase().includes(q)));
         $('list-count').textContent = q ? `${matches.length} / ${playlist.length} SIGNALS` : `${playlist.length} SIGNALS`;
         list.innerHTML = matches.length ? matches.map(({track,index})=>`<button type="button" class="list-row ${index===currentIndex?'current':''} ${index===indexSelection?'index-selected':''}" data-i="${index}" aria-pressed="${index===indexSelection}"><img src="${esc(cover(track))}" alt=""><div><strong>${esc(track.title||'Untitled')}</strong><small>${esc(track.artist||'Unknown Artist')}</small></div><em>${index===currentIndex?'ACTIVE':''}</em></button>`).join('') : '<div class="profile-status">No matching signals.</div>';
+        // Prepare only visible rows. This signs links without downloading songs.
+        visibleIndexRows?.disconnect();
+        if (tapToPlay.matches && window.IntersectionObserver) {
+            visibleIndexRows = new IntersectionObserver(entries => {
+                for (const entry of entries) {
+                    if (!entry.isIntersecting || !entry.target.isConnected) continue;
+                    const track = playlist[Number(entry.target.dataset.i)];
+                    if (track) signedUrl('audio',track.audio_path).catch(()=>{});
+                    visibleIndexRows.unobserve(entry.target);
+                }
+            }, {root:list});
+            list.querySelectorAll('.list-row').forEach(row=>visibleIndexRows.observe(row));
+        }
     }
     search.oninput = draw;
     list.onclick = event => {
         const row = event.target.closest('.list-row');
         if (!row) return;
         indexSelection = Number(row.dataset.i);
+        if (tapToPlay.matches && playlist[indexSelection]) {
+            currentIndex = indexSelection;
+            analyzer.resume();
+            select(true);
+            room('collection');
+            return;
+        }
         list.querySelectorAll('.list-row').forEach(el=>{const selected=Number(el.dataset.i)===indexSelection;el.classList.toggle('index-selected',selected);el.setAttribute('aria-pressed',String(selected));});
         showPreview();
         $('index-preview-toggle').open = true;
