@@ -95,16 +95,31 @@ function drawTitle(ctx,title) {
 }
 
 // Rebuild the baked waveform strip with a smooth interpolation of its surroundings.
+let waveformBase, waveformImage;
 function cleanWaveform(ctx) {
-    const top=1348, bottom=1480, w=1080;
-    const a=ctx.getImageData(0,top,w,1).data;
-    const b=ctx.getImageData(0,bottom,w,1).data;
-    const strip=ctx.createImageData(w,bottom-top-1);
-    for(let y=0;y<strip.height;y++) {
-        const t=(y+1)/(bottom-top);
-        for(let x=0;x<w*4;x++) strip.data[y*w*4+x]=Math.round(a[x]*(1-t)+b[x]*t);
+    if (waveformImage !== image.src) {
+        const canvas=document.createElement('canvas');
+        canvas.width=1080; canvas.height=1920;
+        const base=canvas.getContext('2d');
+        base.drawImage(image,0,0);
+        // Remove only the baked waveform, retaining the surrounding card texture.
+        const top=1388, bottom=1442, w=1080;
+        const a=base.getImageData(0,top,w,1).data;
+        const b=base.getImageData(0,bottom,w,1).data;
+        const strip=base.getImageData(0,top,w,bottom-top+1);
+        for(let y=0;y<strip.height;y++) {
+            const t=y/(bottom-top);
+            const blend=Math.min(1,y/8,(bottom-top-y)/8);
+            for(let x=0;x<w*4;x++) {
+                const i=y*w*4+x;
+                strip.data[i]=Math.round(strip.data[i]*(1-blend)+(a[x]*(1-t)+b[x]*t)*blend);
+            }
+        }
+        base.putImageData(strip,0,top);
+        waveformBase=canvas;
+        waveformImage=image.src;
     }
-    ctx.putImageData(strip,0,top+1);
+    ctx.drawImage(waveformBase,0,0);
 }
 
 // Repaint the share-only emblem in solid red, preserving the original silhouette.
@@ -141,7 +156,7 @@ async function render(track, signedUrl) {
     ctx.drawImage(art,470.5-w/2,574.5-h/2,w,h);
     drawTitle(ctx,(track.title?.trim() || 'Untitled').toUpperCase());
     const artist=(track.artist?.trim() || 'Unknown artist').toUpperCase();
-    letter(ctx,artist,1154,Math.min(30,750/artist.length),700,1.6,artist.length<8?22:3);
+    letter(ctx,artist,1138,Math.min(30,750/artist.length),700,1.6,artist.length<8?22:3);
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Export failed')),'image/png'));
 }
 
@@ -311,7 +326,6 @@ function animatePreview(s,src,envelope) {
 
 function paint(ctx,envelope,t) {
     const level=envelope(t);
-    ctx.drawImage(image,0,0,1080,1920);
     cleanWaveform(ctx);
     ctx.save();
     ctx.globalCompositeOperation='screen';
