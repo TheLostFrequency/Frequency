@@ -68,3 +68,24 @@
     #profile-status { font-size:11px }
     #room-profile .room-action { min-height:30px }
 }
+
+#profile-status:empty, #membership[hidden], #vault-number[hidden] { display:none }
+#membership {
+    display:flex; align-items:center; justify-content:center; gap:3%;
+    border-block:1px solid #aa424355; padding:1.15cqh 0;
+}
+#vault-number {
+    color:#ff5360; font-size:clamp(9px,min(1cqw,1.6cqh),18px);
+    text-transform:uppercase; letter-spacing:.05em; white-space:nowrap;
+}
+#member-since {
+    color:#e3dddd; font-family:Arial,sans-serif!important;
+    font-size:clamp(11px,1.7cqh,18px); letter-spacing:normal;
+}
+@media (orientation:portrait) {
+    #vault-number { font-size:clamp(9px,min(2.65cqw,1.6cqh),16px) }
+}
+@container (height < 650px) {
+    #membership { padding:.6cqh 0 }
+    #room-profile .profile-card:has(#membership:not([hidden])) .micro-label { display:none }
+}

@@ -225,21 +225,44 @@ async function getProfileUsername() {
     return data?.username || '';
 }
 
+let profileRequest = 0;
 async function profile() {
-    profileUsername = authUser ? await getProfileUsername() : '';
-    const origin = $('transmission-origin-name');
-    if (origin) origin.textContent = profileUsername || 'USERNAME NOT SET';
-    $('profile-title').textContent = authUser
-        ? (profileUsername ? '@' + profileUsername : 'USERNAME NOT SET')
-        : 'PRIVATE SESSION';
-    $('profile-status').textContent = authUser
-        ? (profileUsername
-            ? 'Private vault connected. Your signals and cover art belong to this session.'
-            : 'Set a username so other Frequency stations can find you for transmissions.')
-        : 'Sign in to unlock your private vault and uploads.';
+    const request = ++profileRequest;
+    const user = authUser;
+    const membership = $('membership');
+    const number = $('vault-number');
+    const since = $('member-since');
+    membership.hidden = !user;
+    number.hidden = true;
+    number.textContent = '';
+    since.textContent = '';
+    profileUsername = '';
+    $('profile-title').textContent = user ? 'MY VAULT' : 'PRIVATE SESSION';
+    $('profile-status').textContent = user ? '' : 'Sign in to unlock your private vault and uploads.';
     $('auth-open').classList.toggle('hidden', !!authUser);
     $('sign-out').classList.toggle('hidden', !authUser);
-    $('edit-username').classList.toggle('hidden', !authUser);
+    $('edit-username').classList.toggle('hidden', !user);
+    if (!user) return;
+
+    const joined = new Date(user.created_at);
+    if (Number.isFinite(joined.getTime())) {
+        since.textContent = 'Member since ' + joined.toLocaleDateString('en-US', {
+            month:'short', day:'numeric', year:'numeric', timeZone:'UTC'
+        });
+    }
+    // Only display a number issued by the database, never a username-based guess.
+    async function loadVaultNumber() {
+        const { data, error } = await supabase.rpc('frequency_my_vault_number');
+        if (request !== profileRequest || error || !Number.isSafeInteger(data) || data < 1) return;
+        number.textContent = 'Vault ' + String(data).padStart(3, '0');
+        number.hidden = false;
+    }
+    loadVaultNumber().catch(error => console.warn('Vault number unavailable', error));
+    const username = await getProfileUsername();
+    if (request !== profileRequest) return;
+    profileUsername = username;
+    $('profile-title').textContent = username ? '@' + username : 'USERNAME NOT SET';
+    $('profile-status').textContent = username ? '' : 'Choose a username to receive transmissions.';
 }
 
 async function session() {
