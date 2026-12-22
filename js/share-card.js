@@ -144,6 +144,10 @@ function offer(blob, url, name) {
 }
 
 function stopAudio() {
+    if (session) cancelAnimationFrame(session.frame);
+    preview.hidden=true;
+    if(session?.url && film.hasAttribute('src')) film.hidden=false;
+    image.hidden=!film.hidden;
     session?.source?.stop();
     if (session) session.source = null;
     listen.textContent = 'LISTEN';
@@ -206,7 +210,8 @@ function playSegment(s, destination) {
     src.buffer = s.audio;
     src.connect(destination);
     s.source = src;
-    src.start(s.ctx.currentTime, Number(start.value), Math.min(15,s.audio.duration-Number(start.value)));
+    s.began=s.ctx.currentTime+(destination===s.ctx.destination ? 0 : .09);
+    src.start(s.began, Number(start.value), Math.min(15,s.audio.duration-Number(start.value)));
     return src;
 }
 
@@ -214,17 +219,70 @@ start.oninput = selectClip;
 listen.onclick = async()=>{
     if (session.source) return stopAudio();
     film.pause();
+    if (!film.hidden) {
+        film.hidden=true;
+        image.hidden=false;
+    }
     const s = session;
     await s.ctx.resume();
     if (session !== s || s.source) return;
+    const envelope=clipEnvelope(s);
     const src = playSegment(s,s.ctx.destination);
+    animatePreview(s,src,envelope);
     listen.textContent = 'STOP';
     src.onended = ()=>{ if (session===s && s.source===src) stopAudio(); };
 };
 
-// The original card stays intact. Stretch the waveform around its centerline
-// in narrow bands and light the emblem from the same audio samples.
-function paint(ctx, level, bins) {
+// Measure the selected PCM directly. The center is the current beat, with
+// recent sound travelling outwards. Both playback paths use the audio clock.
+function clipEnvelope(s) {
+    const audio=s.audio, rate=audio.sampleRate;
+    const from=Math.round(Number(start.value)*rate);
+    const end=Math.min(audio.length,from+15*rate);
+    const channels=Array.from({length:Math.min(2,audio.numberOfChannels)},(_,i)=>audio.getChannelData(i));
+    const step=Math.round(rate/120);
+    const values=new Float32Array(Math.ceil((end-from)/step));
+    for(let i=0;i<values.length;i++) {
+        const a=from+i*step, b=Math.min(end,a+step);
+        let sum=0;
+        for(const channel of channels) {
+            for(let j=a;j<b;j++) sum+=channel[j]*channel[j];
+        }
+        values[i]=Math.sqrt(sum/((b-a)*channels.length));
+    }
+    const sorted=values.slice().sort();
+    const ref=Math.max(.002,sorted[Math.floor(sorted.length*.96)]);
+    return seconds=>{
+        if(seconds<0) return 0;
+        const index=Math.max(0,Math.min(values.length-1,seconds*rate/step));
+        const i=Math.floor(index);
+        const rms=values[i]+((values[i+1]??values[i])-values[i])*(index-i);
+        return Math.min(1,Math.pow(rms/ref,1.4));
+    };
+}
+
+const preview=document.createElement('canvas');
+preview.width=1080;
+preview.height=1920;
+preview.hidden=true;
+preview.setAttribute('aria-label','Animated clip preview');
+preview.style.cssText='display:block;margin:auto;max-width:100%;height:auto;border-radius:6px';
+image.after(preview);
+function animatePreview(s,src,envelope) {
+    preview.style.width=getComputedStyle(image).width;
+    image.hidden=true;
+    preview.hidden=false;
+    const ctx=preview.getContext('2d');
+    function draw() {
+        if(session!==s || s.source!==src) return;
+        paint(ctx,envelope,s.ctx.currentTime-s.began);
+        s.frame=requestAnimationFrame(draw);
+    }
+    draw();
+}
+
+function paint(ctx,envelope,t) {
+    const level=envelope(t);
     ctx.drawImage(image,0,0,1080,1920);
     ctx.save();
     ctx.globalCompositeOperation='screen';
@@ -233,15 +291,38 @@ function paint(ctx, level, bins) {
         light.addColorStop(0,'rgba(255,13,32,'+alpha*level+')');
         light.addColorStop(1,'rgba(255,0,0,0)');
         ctx.fillStyle=light;
-        ctx.fillRect(x-r,y-r,r*2,r*2);
+        ctx.fillRect(x-r,y-r,2*r,2*r);
     }
     ctx.restore();
+
+    // Fill the baked-in line with the surrounding dark background.
     const y=1415;
-    for(let x=108;x<972;x+=6) {
-        const i=Math.floor(Math.abs(x-540)/432*150);
-        const h=32+bins[i]*.16;
-        ctx.drawImage(image,x,y-34,6,68,x,y-h,6,2*h);
+    ctx.drawImage(image,0,1346,1080,4,0,y-61,1080,122);
+    const color=ctx.createLinearGradient(94,0,986,0);
+    for(const [p,c] of [[0,'#62000a'],[.26,'#ff9625'],[.5,'#ff1428'],[.74,'#ff9625'],[1,'#62000a']]) color.addColorStop(p,c);
+    ctx.save();
+    ctx.strokeStyle=color;
+    ctx.lineWidth=4;
+    ctx.lineCap='round';
+    ctx.shadowColor='#ff2812';
+    ctx.shadowBlur=12;
+    ctx.beginPath();
+    for(let i=-55;i<=55;i++) {
+        const d=Math.abs(i)/55;
+        const amplitude=envelope(t-d*.52);
+        const h=1+Math.pow(1-d,.85)*(14*level+56*amplitude);
+        const x=540+8*i;
+        ctx.moveTo(x,y-h);
+        ctx.lineTo(x,y+h);
     }
+    ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.lineWidth=1.4;
+    ctx.strokeStyle='rgba(255,220,146,.72)';
+    ctx.stroke();
+    ctx.fillStyle=color;
+    ctx.fillRect(94,y-1,892,2);
+    ctx.restore();
 }
 
 function capture(s) {
@@ -249,12 +330,9 @@ function capture(s) {
     canvas.width=1080;
     canvas.height=1920;
     const ctx=canvas.getContext('2d',{alpha:false});
-    const meter=s.ctx.createAnalyser();
-    meter.fftSize=1024;
-    meter.smoothingTimeConstant=.55;
-    const bins=new Uint8Array(meter.frequencyBinCount);
+    const envelope=clipEnvelope(s);
     const dest=s.ctx.createMediaStreamDestination();
-    meter.connect(dest);
+
     const stream=canvas.captureStream(24);
     stream.addTrack(dest.stream.getAudioTracks()[0]);
     return new Promise((resolve,reject)=>{
@@ -267,7 +345,7 @@ function capture(s) {
             cancelAnimationFrame(frame);
             document.removeEventListener('visibilitychange', checkVisibility);
             stream.getTracks().forEach(t=>t.stop());
-            meter.disconnect();
+
             s.cancel=null;
             if (error || cancelled || !chunks.length) reject(new Error('Capture interrupted'));
             else resolve(new Blob(chunks,{type:'video/mp4'}));
@@ -287,10 +365,10 @@ function capture(s) {
             recorder.onstop=()=>finish(false);
             recorder.onerror=()=>finish(true);
             document.addEventListener('visibilitychange',checkVisibility);
-            paint(ctx,0,bins);
+            paint(ctx,envelope,0);
             recorder.start();
-            const src=playSegment(s,meter);
-            const began=s.ctx.currentTime;
+            const src=playSegment(s,dest);
+            const began=s.began;
             const length=Math.min(15,s.audio.duration-Number(start.value));
             src.onended=()=>{
                 if(recorder.state==='recording') recorder.stop();
@@ -298,11 +376,9 @@ function capture(s) {
             timer=setTimeout(()=>s.cancel?.(),22000);
             function draw() {
                 if(recorder.state!=='recording') return;
-                meter.getByteFrequencyData(bins);
-                let power=0;
-                for(let i=1;i<=10;i++) power+=bins[i];
-                paint(ctx,Math.pow(power/2550,2),bins);
-                feedback.textContent='Creating video · '+Math.max(0,Math.ceil(length-s.ctx.currentTime+began))+'s left';
+                // Account for the recorder warmup when stamping canvas frames.
+                paint(ctx,envelope,s.ctx.currentTime-began+.08);
+                feedback.textContent='Creating video · '+Math.min(15,Math.max(0,Math.ceil(length-s.ctx.currentTime+began)))+'s left';
                 frame=requestAnimationFrame(draw);
             }
             draw();
