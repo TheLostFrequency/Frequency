@@ -94,6 +94,32 @@ function drawTitle(ctx,title) {
     lines.forEach((line,i)=>letter(ctx,line,1030+i*54,Math.max(24,size),740,1.7,0));
 }
 
+// Rebuild the baked waveform strip with a smooth interpolation of its surroundings.
+function cleanWaveform(ctx) {
+    const top=1348, bottom=1480, w=1080;
+    const a=ctx.getImageData(0,top,w,1).data;
+    const b=ctx.getImageData(0,bottom,w,1).data;
+    const strip=ctx.createImageData(w,bottom-top-1);
+    for(let y=0;y<strip.height;y++) {
+        const t=(y+1)/(bottom-top);
+        for(let x=0;x<w*4;x++) strip.data[y*w*4+x]=Math.round(a[x]*(1-t)+b[x]*t);
+    }
+    ctx.putImageData(strip,0,top+1);
+}
+
+// Repaint the share-only emblem in solid red, preserving the original silhouette.
+function shareEmblem(ctx) {
+    ctx.save();
+    ctx.scale(1080/928,1920/1648);
+    const points=[[335,1383],[399,1365],[405,1356],[412,1370],[425,1333],[440,1370],[464,1277],[487,1370],[502,1333],[515,1370],[522,1356],[529,1365],[593,1383],[531,1400],[508,1413],[502,1390],[487,1427],[464,1352],[441,1427],[426,1390],[420,1413],[397,1400]];
+    ctx.fillStyle='#ff001e';
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(464,1387);ctx.lineTo(479,1432);ctx.lineTo(464,1482);ctx.lineTo(449,1432);ctx.closePath();ctx.fill();
+    ctx.restore();
+}
+
 async function render(track, signedUrl) {
     const [frame,cover,logo] = await Promise.all([
         loadImage('assets/share-frame.webp'),
@@ -106,6 +132,7 @@ async function render(track, signedUrl) {
     const ctx=canvas.getContext('2d');
     ctx.drawImage(frame,0,0,1080,1920);
     if (cover) tintFrame(ctx,cover);
+    shareEmblem(ctx);
     ctx.scale(1080/941,1920/1672);
     ctx.fillStyle='#080708';ctx.fillRect(145,246,651,657);
     const art=cover || logo;
@@ -285,11 +312,12 @@ function animatePreview(s,src,envelope) {
 function paint(ctx,envelope,t) {
     const level=envelope(t);
     ctx.drawImage(image,0,0,1080,1920);
+    cleanWaveform(ctx);
     ctx.save();
     ctx.globalCompositeOperation='screen';
-    for (const [x,y,r,alpha] of [[540,1505,187,.5],[540,1030,520,.13],[540,265,530,.11]]) {
+    for (const [x,y,r,alpha] of [[540,1600,187,.25],[540,1030,520,.13],[540,265,530,.11]]) {
         const light=ctx.createRadialGradient(x,y,0,x,y,r);
-        light.addColorStop(0,'rgba(255,13,32,'+alpha*level+')');
+        light.addColorStop(0,'rgba(150,0,20,'+alpha*level+')');
         light.addColorStop(1,'rgba(255,0,0,0)');
         ctx.fillStyle=light;
         ctx.fillRect(x-r,y-r,2*r,2*r);
@@ -298,7 +326,7 @@ function paint(ctx,envelope,t) {
 
     // Fill the baked-in line with the surrounding dark background.
     const y=1415;
-    ctx.drawImage(image,0,1346,1080,4,0,y-61,1080,122);
+    // The strip is reconstructed before the glow, without an opaque black overlay.
     const color=ctx.createLinearGradient(94,0,986,0);
     for(const [p,c] of [[0,'#62000a'],[.26,'#ff9625'],[.5,'#ff1428'],[.74,'#ff9625'],[1,'#62000a']]) color.addColorStop(p,c);
     ctx.save();
@@ -334,7 +362,7 @@ function capture(s) {
     const envelope=clipEnvelope(s);
     const dest=s.ctx.createMediaStreamDestination();
 
-    const stream=canvas.captureStream(24);
+    const stream=canvas.captureStream(30);
     stream.addTrack(dest.stream.getAudioTracks()[0]);
     return new Promise((resolve,reject)=>{
         const chunks=[];
@@ -361,7 +389,7 @@ function capture(s) {
             else finish(true);
         };
         try {
-            recorder=new MediaRecorder(stream,{mimeType:s.mime,videoBitsPerSecond:5500000,audioBitsPerSecond:160000});
+            recorder=new MediaRecorder(stream,{mimeType:s.mime,videoBitsPerSecond:14000000,audioBitsPerSecond:192000});
             recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
             recorder.onstop=()=>finish(false);
             recorder.onerror=()=>finish(true);
