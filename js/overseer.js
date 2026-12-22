@@ -1,3 +1,4 @@
+import {createMediaStorage,r2Enabled} from './media-storage.js?v=1';
 export function installOverseer(db,player) {
  if(!db?.rpc)return;
  const el=id=>document.getElementById(id);
@@ -67,8 +68,15 @@ export function installOverseer(db,player) {
   el('ov-total').textContent=users.length;
   el('ov-top').textContent=best?users.filter(u=>u.days===best).map(name).join(', ')+' · '+best+'d':'Awaiting activity';
   const mb=Number(d.used)/1e6;
+  if(r2Enabled){
+   const {data:budget,error}=await createMediaStorage(db).stats();
+   if(version!==epoch||!panel.open)return;
+   if(error){el('ov-left').textContent='Unavailable';el('ov-space').textContent='Could not verify R2 storage budget';}
+   else{el('ov-left').textContent=(Math.max(0,budget.limit-budget.used)/1e6).toFixed(1)+' MB';el('ov-space').textContent=(budget.used/1e6).toFixed(1)+' MB reserved of '+(budget.limit/1e9)+' GB safety budget';}
+  }else{
   el('ov-left').textContent=Math.max(0,1000-mb).toFixed(1)+' MB';
   el('ov-space').textContent=mb.toFixed(1)+' MB used of 1 GB · Free plan';
+  }
   el('ov-users').replaceChildren();
   for(const u of users){
    const row=node('details','');
@@ -79,7 +87,7 @@ export function installOverseer(db,player) {
     row.append(button(u.suspended?'Restore':'Suspend',()=>{
      if(confirm((u.suspended?'Restore ':'Suspend ')+name(u)+'?'))change('suspend',u.number,!u.suspended);
     }));
-    if(u.suspended)row.append(button('Delete permanently',()=>{
+    if(u.suspended&&!r2Enabled)row.append(button('Delete permanently',()=>{
      const phrase='DELETE '+num(u.number);
      if(prompt('Permanently delete '+name(u)+' and its files? This cannot be undone. Type '+phrase)===phrase)change('delete',u.number,phrase);
     }));
