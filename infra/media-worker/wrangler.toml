@@ -1,0 +1,22 @@
+name = "frequency-media"
+main = "worker.mjs"
+compatibility_date = "2026-12-22"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://thelostfrequency.github.io"
+SUPABASE_URL = "https://nmiodppvxqpzfrideduv.supabase.co"
+UPLOADS_ENABLED = "false"
+# Set INITIAL_BYTES after verified copy; set SUPABASE_KEY and MEDIA_SIGNING_SECRET via secrets.
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "frequency-media"
+
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "StorageBudget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["StorageBudget"]
