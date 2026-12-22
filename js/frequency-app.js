@@ -1080,8 +1080,8 @@ $('open-share').addEventListener('click', async () => {
     const track = playlist[currentIndex];
     if (!track) return;
     try {
-        const { previewCard } = await import('./share-card.js?v=1');
-        if (authUser && track === playlist[currentIndex]) previewCard(track, signedUrl);
+        const { previewCard } = await import('./share-card.js?v=2');
+        if (authUser && track === playlist[currentIndex]) previewCard(track, signedUrl, () => player.pause());
     } catch {
         toast('Could not load Share. Please try again.');
     }
@@ -1545,3 +1545,4 @@ session().then(async () => {
     await load();
     startIncomingTransmissionPolling();
 });
+

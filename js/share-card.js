@@ -1,5 +1,5 @@
 // The frame contains the approved grooves, waveform, emblem and footer.
-// Compose locally. Only the flattened PNG is handed to the native share sheet.
+// Render locally. Only the selected PNG or MP4 reaches the share sheet.
 const dialog = document.getElementById('share-dialog');
 const image = document.getElementById('share-image');
 const save = document.getElementById('share-save');
@@ -117,38 +117,290 @@ async function render(track, signedUrl) {
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Export failed')),'image/png'));
 }
 
-dialog.addEventListener('close',()=>{
-    generation++;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl=file=null;
-    image.removeAttribute('src');
+const byId = id => document.getElementById(id);
+const [photo, video] = byId('card-mode').querySelectorAll('button');
+const film = byId('card-film');
+const editor = byId('clip-editor');
+const start = byId('clip-start');
+const listen = byId('listen-clip');
+const create = byId('make-clip');
+let session;
+
+function offer(blob, url, name) {
+    file = null;
+    share.hidden = true;
+    save.hidden = !blob;
     save.removeAttribute('href');
+    if (!blob) return;
+    save.href = url;
+    save.download = name;
+    if (navigator.share && navigator.canShare && window.File) {
+        const item = new File([blob], name, {type:blob.type});
+        if (navigator.canShare({files:[item]})) {
+            file = item;
+            share.hidden = false;
+        }
+    }
+}
+
+function stopAudio() {
+    session?.source?.stop();
+    if (session) session.source = null;
+    listen.textContent = 'LISTEN';
+}
+
+function clearMovie() {
+    film.pause();
+    film.removeAttribute('src');
+    film.load();
+    film.hidden = true;
+    image.hidden = false;
+    if (session?.url) URL.revokeObjectURL(session.url);
+    if (session) session.url = null;
+    offer(null);
+}
+
+function reset() {
+    generation++;
+    session?.controller.abort();
+    session?.cancel?.();
+    stopAudio();
+    clearMovie();
+    session?.ctx?.close().catch(()=>{});
+    session = null;
+    editor.hidden = true;
+    photo.setAttribute('aria-pressed','true');
+    video.setAttribute('aria-pressed','false');
+    dialog.classList.remove('video-mode');
+    feedback.textContent = '';
+}
+
+dialog.addEventListener('close',()=>{
+    reset();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    image.removeAttribute('src');
 });
-share.addEventListener('click',async()=>{
+
+share.addEventListener('click', async()=>{
     if (!file) return;
+    film.pause();
     try { await navigator.share({files:[file]}); }
-    catch(error) {
-        if (error.name!=='AbortError') feedback.textContent='Sharing is unavailable here. Use Save to download your card.';
+    catch (error) {
+        if (error.name !== 'AbortError') feedback.textContent='Use Save to download your card.';
     }
 });
 
-export async function previewCard(track,signedUrl) {
+const time = seconds => Math.floor(seconds/60)+':'+(seconds%60).toFixed(1).padStart(4,'0');
+function selectClip() {
+    stopAudio();
+    clearMovie();
+    const offset = Number(start.value);
+    const end = Math.min(session.audio.duration, offset+15);
+    byId('clip-time').textContent = time(offset)+' – '+time(end);
+    feedback.textContent = '';
+}
+
+function playSegment(s, destination) {
+    const src = s.ctx.createBufferSource();
+    src.buffer = s.audio;
+    src.connect(destination);
+    s.source = src;
+    src.start(s.ctx.currentTime, Number(start.value), Math.min(15,s.audio.duration-Number(start.value)));
+    return src;
+}
+
+start.oninput = selectClip;
+listen.onclick = async()=>{
+    if (session.source) return stopAudio();
+    film.pause();
+    const s = session;
+    await s.ctx.resume();
+    if (session !== s || s.source) return;
+    const src = playSegment(s,s.ctx.destination);
+    listen.textContent = 'STOP';
+    src.onended = ()=>{ if (session===s && s.source===src) stopAudio(); };
+};
+
+// The original card stays intact. Stretch the waveform around its centerline
+// in narrow bands and light the emblem from the same audio samples.
+function paint(ctx, level, bins) {
+    ctx.drawImage(image,0,0,1080,1920);
+    ctx.save();
+    ctx.globalCompositeOperation='screen';
+    for (const [x,y,r,alpha] of [[540,1505,187,.5],[540,1030,520,.13],[540,265,530,.11]]) {
+        const light=ctx.createRadialGradient(x,y,0,x,y,r);
+        light.addColorStop(0,'rgba(255,13,32,'+alpha*level+')');
+        light.addColorStop(1,'rgba(255,0,0,0)');
+        ctx.fillStyle=light;
+        ctx.fillRect(x-r,y-r,r*2,r*2);
+    }
+    ctx.restore();
+    const y=1415;
+    for(let x=108;x<972;x+=6) {
+        const i=Math.floor(Math.abs(x-540)/432*150);
+        const h=32+bins[i]*.16;
+        ctx.drawImage(image,x,y-34,6,68,x,y-h,6,2*h);
+    }
+}
+
+function capture(s) {
+    const canvas=document.createElement('canvas');
+    canvas.width=1080;
+    canvas.height=1920;
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const meter=s.ctx.createAnalyser();
+    meter.fftSize=1024;
+    meter.smoothingTimeConstant=.55;
+    const bins=new Uint8Array(meter.frequencyBinCount);
+    const dest=s.ctx.createMediaStreamDestination();
+    meter.connect(dest);
+    const stream=canvas.captureStream(24);
+    stream.addTrack(dest.stream.getAudioTracks()[0]);
+    return new Promise((resolve,reject)=>{
+        const chunks=[];
+        let recorder, frame, timer, cancelled=false, finished=false;
+        function finish(error) {
+            if (finished) return;
+            finished=true;
+            clearTimeout(timer);
+            cancelAnimationFrame(frame);
+            document.removeEventListener('visibilitychange', checkVisibility);
+            stream.getTracks().forEach(t=>t.stop());
+            meter.disconnect();
+            s.cancel=null;
+            if (error || cancelled || !chunks.length) reject(new Error('Capture interrupted'));
+            else resolve(new Blob(chunks,{type:'video/mp4'}));
+        }
+        function checkVisibility() {
+            if (document.hidden) s.cancel?.();
+        }
+        s.cancel=()=>{
+            cancelled=true;
+            s.source?.stop();
+            if (recorder?.state==='recording') recorder.stop();
+            else finish(true);
+        };
+        try {
+            recorder=new MediaRecorder(stream,{mimeType:s.mime,videoBitsPerSecond:5500000,audioBitsPerSecond:160000});
+            recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+            recorder.onstop=()=>finish(false);
+            recorder.onerror=()=>finish(true);
+            document.addEventListener('visibilitychange',checkVisibility);
+            paint(ctx,0,bins);
+            recorder.start();
+            const src=playSegment(s,meter);
+            const began=s.ctx.currentTime;
+            const length=Math.min(15,s.audio.duration-Number(start.value));
+            src.onended=()=>{
+                if(recorder.state==='recording') recorder.stop();
+            };
+            timer=setTimeout(()=>s.cancel?.(),22000);
+            function draw() {
+                if(recorder.state!=='recording') return;
+                meter.getByteFrequencyData(bins);
+                let power=0;
+                for(let i=1;i<=10;i++) power+=bins[i];
+                paint(ctx,Math.pow(power/2550,2),bins);
+                feedback.textContent='Creating video · '+Math.max(0,Math.ceil(length-s.ctx.currentTime+began))+'s left';
+                frame=requestAnimationFrame(draw);
+            }
+            draw();
+        } catch { finish(true); }
+    });
+}
+
+create.onclick=async()=>{
+    const s=session;
+    stopAudio();
+    clearMovie();
+    start.disabled=listen.disabled=true;
+    create.textContent='CANCEL';
+    create.onclick=()=>s.cancel?.();
+    try {
+        await s.ctx.resume();
+        if (session!==s) return;
+        const blob=await capture(s);
+        if (session!==s) return;
+        s.url=URL.createObjectURL(blob);
+        film.src=s.url;
+        film.hidden=false;
+        image.hidden=true;
+        offer(blob,s.url,'Frequency.mp4');
+        feedback.textContent=share.hidden?'Play to preview. Save to post from Photos.':'';
+    } catch {
+        if(session===s) feedback.textContent='Recording stopped. Keep this window open and try again.';
+    } finally {
+        if(session===s) {
+            stopAudio();
+            start.disabled=Number(start.max)===0;
+            listen.disabled=false;
+            create.textContent='CREATE MP4';
+            create.onclick=makeVideo;
+        }
+    }
+};
+const makeVideo=create.onclick;
+
+export async function previewCard(track,signedUrl,pausePlayer) {
     const request=++generation;
     image.hidden=save.hidden=share.hidden=true;
+    photo.disabled=video.disabled=true;
     feedback.textContent='Preparing your card…';
     dialog.showModal();
     try {
-        const blob=await render(track,signedUrl);
+        const png=await render(track,signedUrl);
         if(request!==generation || !dialog.open) return;
-        previewUrl=URL.createObjectURL(blob);
-        image.src=save.href=previewUrl;
+        image.src=previewUrl=URL.createObjectURL(png);
+        await image.decode();
+        if(request!==generation || !dialog.open) return;
         image.alt=[track.title,track.artist,'From my private vault'].filter(Boolean).join(' · ');
-        image.hidden=save.hidden=false;
+        image.hidden=photo.disabled=video.disabled=false;
         feedback.textContent='';
-        if (navigator.share && navigator.canShare && window.File) {
-            file=new File([blob],'Frequency.png',{type:'image/png'});
-            share.hidden=!navigator.canShare({files:[file]});
-        }
+        offer(png,previewUrl,'Frequency.png');
+        photo.onclick=()=>{
+            reset();
+            offer(png,previewUrl,'Frequency.png');
+        };
+        video.onclick=async()=>{
+            if(session) return;
+            const s=session={controller:new AbortController()};
+            photo.setAttribute('aria-pressed','false');
+            video.setAttribute('aria-pressed','true');
+            dialog.classList.add('video-mode');
+            offer(null);
+            try {
+                s.mime=['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'].find(m=>window.MediaRecorder?.isTypeSupported(m));
+                if(!s.mime || !HTMLCanvasElement.prototype.captureStream) {
+                    feedback.textContent='MP4 recording is unavailable here. Try Safari on iPhone or use Photo.';
+                    return;
+                }
+                pausePlayer();
+                s.ctx=new AudioContext();
+                feedback.textContent='Loading song…';
+                await s.ctx.resume();
+                const url=await signedUrl('audio',track.audio_path);
+                if(!url) throw new Error();
+                const response=await fetch(url,{signal:s.controller.signal});
+                if(!response.ok) throw new Error();
+                s.audio=await s.ctx.decodeAudioData(await response.arrayBuffer());
+                if(session!==s) return;
+                start.max=Math.floor(Math.max(0,s.audio.duration-15)*10)/10;
+                start.value=0;
+                start.disabled=Number(start.max)===0;
+                listen.disabled=false;
+                create.textContent='CREATE MP4';
+                create.onclick=makeVideo;
+                editor.hidden=false;
+                selectClip();
+            } catch {
+                if(session===s) {
+                    reset();
+                    offer(png,previewUrl,'Frequency.png');
+                    feedback.textContent='Could not load this audio. Try Video again or choose another track.';
+                }
+            }
+        };
     } catch {
         if(request===generation) feedback.textContent='Could not prepare the card. Close and try again.';
     }

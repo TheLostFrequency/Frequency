@@ -34,3 +34,27 @@
     #open-share span { display:none }
     #open-share svg { width:21px; height:21px }
 }
+
+
+#share-dialog {box-sizing:border-box;width:min(94vw,420px);max-height:94dvh}
+#card-mode,#clip-editor div {display:flex;gap:6px}
+#card-mode {margin:0 50px 9px 0}
+#card-mode button,#clip-editor button {
+    cursor:pointer;flex:1;min-height:42px;border:1px solid #43363a;
+    border-radius:6px;background:#161517;color:#ddd;font-size:10px;letter-spacing:.09em
+}
+#card-mode button[aria-pressed=true],#clip-editor #make-clip {
+    background:linear-gradient(#b81023,#740711);border-color:#ef3348;color:white
+}
+#clip-editor {margin:10px 3px 0}
+#clip-editor label {display:flex;justify-content:space-between;color:#ff6974;font-size:11px}
+#clip-time {color:white;font:14px monospace}
+#clip-start {width:100%;height:32px;accent-color:#f32942;margin:2px 0;touch-action:pan-y}
+#share-dialog :is(#share-image,#card-film) {
+    display:block;margin:auto;width:min(100%,calc((94dvh - 142px)*.5625));aspect-ratio:9/16;
+    object-fit:contain;border-radius:6px;background:#050405
+}
+#share-dialog.video-mode :is(#share-image,#card-film) {width:min(100%,max(100px,calc((94dvh - 263px)*.5625)))}
+#share-dialog #share-feedback {padding:8px 2px;margin:auto;min-width:0}
+#share-dialog button:disabled {opacity:.55}
+#share-dialog [hidden] {display:none!important}
