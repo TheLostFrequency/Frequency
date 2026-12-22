@@ -78,27 +78,38 @@
 #transmission-alert .transmission-alert-card:before {pointer-events:none}
 #tx-alert-art {display:block;margin:12px auto;width:clamp(54px,10dvh,100px);aspect-ratio:1;object-fit:cover}
 
+/* Fit the room below the existing mobile header even with Safari's bars open. */
+@media (orientation:portrait) and (max-width:720px) {
+  body:has(#room-transmission.active-room) .facility-main {
+    height:calc(100dvh - 104px)!important;
+  }
+}
+@media (orientation:portrait) and (max-width:430px) {
+  body:has(#room-transmission.active-room) .facility-main {
+    height:calc(100dvh - 92px)!important;
+  }
+}
 /* Portrait pedestal layout */
 @media (orientation:portrait) {
-  .tx-panel { top:48.1%; width:62%; height:35.5%; grid-template-rows:20fr 31fr 20fr 22fr; gap:1.55cqh }
+  .tx-panel { top:49%; width:59%; height:33.7%; grid-template-rows:20fr 31fr 20fr 22fr; gap:1.3cqh }
   .tx-panel h2 { display:none }
   .transmission-search-block,#transmit-signal-btn,.tx-message { border:none; border-radius:0; background:none; padding:0; gap:9px }
   .transmission-search-block { border-bottom:1px solid #ffffff32 }
-  #transmission-user-search { font-size:17px }
+  #transmission-user-search { font-size:16px }
   #tx-lock { display:flex; align-items:center; gap:5px; color:#ff5864; font-size:9px; letter-spacing:.06em }
-  #transmit-signal-btn { width:104%; margin-left:-2%; gap:13px }
-  #transmission-track-art { height:90%; border-radius:3px }
-  #transmission-track-title { font-size:min(3.5cqw,2.05cqh); letter-spacing:.035em }
-  #transmit-signal-btn small { margin-top:4px; font-size:14px; color:#c0baba }
+  #transmit-signal-btn { width:104%; margin-left:-2%; gap:9px }
+  #transmission-track-art { height:min(83%,13cqw); border-radius:3px }
+  #transmission-track-title { font-size:min(2.48cqw,1.85cqh); letter-spacing:.01em }
+  #transmit-signal-btn small { margin-top:3px; font-size:13px; color:#c0baba }
   #transmit-signal-btn i { font-size:27px }
   .tx-message { width:108%; margin-left:-4%; border-bottom:1px solid #ffffff40; border-top:1px solid #ffffff27 }
   #transmission-message { padding:calc(3.3cqh - 10px) 0 0 }
   #tx-count { display:none }
   .tx-message:focus-within #tx-count { display:block }
-  #transmit-now-btn { width:108%; margin-left:-4%; font-size:13px; letter-spacing:.16em; background:linear-gradient(#ac0c1b,#710514); box-shadow:inset 0 1px #ff6877,inset 0 -1px #ef2437 }
+  #transmit-now-btn { width:108%; margin-left:-4%; font-size:12px; letter-spacing:.14em; background:linear-gradient(#ac0c1b,#710514); box-shadow:inset 0 1px #ff6877,inset 0 -1px #ef2437 }
   #tx-lock:not(:empty)::before { content:""; flex:none; width:11px; height:12px; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20height%3D%2212%22%20width%3D%2211%22%20viewBox%3D%220%200%2012%2014%22%20fill%3D%22none%22%20stroke%3D%22%23ff5864%22%20stroke-width%3D%221.5%22%3E%3Crect%20x%3D%221%22%20y%3D%226%22%20width%3D%2210%22%20height%3D%227%22%20rx%3D%221.5%22/%3E%3Cpath%20d%3D%22M3%206V4a3%203%200%200%201%206%200v2%22/%3E%3C/svg%3E") center/contain no-repeat }
   .tx-message::before { content:""; flex:none; width:17px; height:17px; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2217%22%20height%3D%2217%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22%23aaa%22%20fill%3D%22none%22%20stroke-width%3D%221.6%22%3E%3Cpath%20d%3D%22M3%203H21V17H9L3%2021Z%20M7%208H17%20M7%2012H14%22/%3E%3C/svg%3E") center/contain no-repeat }
   @container (height < 540px) {
-    .tx-panel { top:46%; height:47%; width:75%; padding:1cqh 5cqw }
+    .tx-panel { top:48%; height:36%; width:60%; padding:0; background:none; border:0; gap:.8cqh }
   }
 }
