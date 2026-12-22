@@ -1,24 +1,70 @@
-/* FREQUENCY // PRIVATE CHAMBER BACKGROUND */
-#room-profile {
-    background:url('../assets/profilebg.png') center center / cover no-repeat;
+/* Align the account controls with the glass inset in each Chambers image. */
+#room-profile.room-panel {
+    container-type:size;
+    padding:0;
     overflow:hidden;
+    background:#070608 url('../assets/chambers-desktop.png') center / 100% 100% no-repeat;
 }
-
-#room-profile:after { display:none; }
-
-#room-profile .room-card {
-    position:relative;
-    z-index:2;
-    background:rgba(4,4,4,.72);
-    backdrop-filter:blur(3px);
+#room-profile:after, #room-profile .profile-emblem { display:none }
+#room-profile .room-card.profile-card {
+    position:absolute;
+    left:63.5%; top:36.7%; width:28.5%; height:30.5%;
+    max-width:none; max-height:none;
+    margin:0; padding:0;
+    display:flex; flex-direction:column; justify-content:safe center;
+    gap:1.7cqh; overflow:auto;
+    text-align:center;
+    background:none; border:0; box-shadow:none; backdrop-filter:none;
 }
-
+#room-profile .panel-heading {
+    display:block; margin:0; padding:0; border:0;
+}
+#room-profile .micro-label {
+    color:#ff5963; font-size:clamp(8px,1.17cqh,13px); letter-spacing:.24em;
+}
+#profile-title {
+    margin:.8cqh 0 0;
+    font-size:clamp(12px,min(1.35cqw,2.6cqh),28px);
+    letter-spacing:.06em; line-height:1.25; overflow-wrap:anywhere;
+}
+#profile-status {
+    font:clamp(12px,1.72cqh,18px)/1.35 Arial,sans-serif;
+    font-family:Arial,sans-serif!important;
+    letter-spacing:.015em; color:#cdc6c6; margin:0 auto; max-width:39ch;
+}
+#room-profile .auth-actions {
+    display:flex; flex-wrap:nowrap; justify-content:center; gap:3%;
+}
+#room-profile .room-action {
+    padding:0 3%; min-height:clamp(34px,5.8cqh,60px);
+    font-size:clamp(8px,min(.72cqw,1.32cqh),14px);
+    line-height:1.4; letter-spacing:.07em;
+    background:linear-gradient(#b40b1c,#680410);
+    border:1px solid #ee3044; color:white;
+    clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);
+}
+#room-profile #auth-open { width:75% }
+#room-profile #edit-username { width:65% }
+#room-profile #sign-out {
+    width:32%; background:#1a1416; border-color:#754047; clip-path:none;
+}
+#room-profile .room-action:is(:hover,:focus-visible) { filter:brightness(1.45) }
+@media (orientation:portrait) {
+    #room-profile.room-panel { background-image:url('../assets/chambers-mobile.png') }
+    #room-profile .room-card.profile-card {
+        left:11%; top:60%; width:78%; height:24.8%; gap:1.3cqh;
+    }
+    #profile-title { font-size:clamp(13px,min(4cqw,2.4cqh),25px) }
+    #room-profile .room-action { font-size:clamp(8px,min(2.25cqw,1.45cqh),14px) }
+}
 @media (max-width:720px) {
-    #room-profile {
-        background-position:center center;
-    }
-
-    #room-profile .room-card {
-        background:rgba(4,4,4,.76);
-    }
+    body:has(#room-profile.active-room) .facility-main { height:calc(100dvh - 104px)!important }
+}
+@media (max-width:430px) {
+    body:has(#room-profile.active-room) .facility-main { height:calc(100dvh - 92px)!important }
+}
+@container (height < 550px) {
+    #room-profile .room-card.profile-card { gap:4px }
+    #profile-status { font-size:11px }
+    #room-profile .room-action { min-height:30px }
 }
