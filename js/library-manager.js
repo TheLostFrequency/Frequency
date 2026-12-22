@@ -1,4 +1,6 @@
 import { supabase } from './supabaseClient.js';
+import { createMediaStorage } from './media-storage.js?v=1';
+const mediaStorage = createMediaStorage(supabase);
 
 const $ = id => document.getElementById(id);
 
@@ -215,7 +217,7 @@ async function uploadReplacement(bucket, file, userId) {
     if (!file?.size) return null;
     const safeName = file.name.replace(/[^a-z0-9._-]/gi, '_');
     const path = `${userId}/${crypto.randomUUID()}-${safeName}`;
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
+    const { error } = await mediaStorage.from(bucket).upload(path, file, {
         contentType: file.type || undefined,
         upsert: false
     });
@@ -256,7 +258,7 @@ async function deleteEdit() {
         if (editingTrack.cover_path) removals.push(['covers', editingTrack.cover_path]);
 
         for (const [bucket, path] of removals) {
-            const { error: removeError } = await supabase.storage.from(bucket).remove([path]);
+            const { error: removeError } = await mediaStorage.from(bucket).remove([path]);
             if (removeError) console.warn('Could not remove old ' + bucket + ' file:', removeError);
         }
 
@@ -316,15 +318,15 @@ async function saveEdit(event) {
         if (newAudioPath && editingTrack.audio_path) removals.push(['audio', editingTrack.audio_path]);
         if (newCoverPath && editingTrack.cover_path) removals.push(['covers', editingTrack.cover_path]);
         for (const [bucket, path] of removals) {
-            const { error: removeError } = await supabase.storage.from(bucket).remove([path]);
+            const { error: removeError } = await mediaStorage.from(bucket).remove([path]);
             if (removeError) console.warn(`Could not remove old ${bucket} file:`, removeError);
         }
 
         $('edit-progress').textContent = 'SIGNAL UPDATED.';
         dialogCloseAndRefresh();
     } catch (error) {
-        if (newAudioPath) await supabase.storage.from('audio').remove([newAudioPath]).catch(() => {});
-        if (newCoverPath) await supabase.storage.from('covers').remove([newCoverPath]).catch(() => {});
+        if (newAudioPath) await mediaStorage.from('audio').remove([newAudioPath]).catch(() => {});
+        if (newCoverPath) await mediaStorage.from('covers').remove([newCoverPath]).catch(() => {});
         console.error('Signal edit failed:', error);
         $('edit-progress').textContent = error.message || 'Could not update signal.';
         button.disabled = false;
@@ -481,7 +483,7 @@ function setupBulkUpload() {
                 const safeName = audioFile.name.replace(/[^a-z0-9._-]/gi, '_');
                 const audioPath = `${base}-${safeName}`;
 
-                let result = await supabase.storage.from('audio').upload(audioPath, audioFile, {
+                let result = await mediaStorage.from('audio').upload(audioPath, audioFile, {
                     contentType: audioFile.type || 'audio/mpeg',
                     upsert: false
                 });
@@ -491,7 +493,7 @@ function setupBulkUpload() {
                 if (info.coverFile?.size) {
                     const coverName = info.coverFile.name.replace(/[^a-z0-9._-]/gi, '_');
                     coverPath = `${base}-${coverName}`;
-                    result = await supabase.storage.from('covers').upload(coverPath, info.coverFile, {
+                    result = await mediaStorage.from('covers').upload(coverPath, info.coverFile, {
                         contentType: info.coverFile.type || 'image/jpeg',
                         upsert: false
                     });
