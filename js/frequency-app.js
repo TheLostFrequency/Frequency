@@ -2,6 +2,8 @@ import { animateSignal, armSound } from './transmission-fx.js?v=1';
 import { AudioPlayer } from './audioPlayer.js?v=49';
 import { AudioAnalyzer } from './eq.js?v=51';
 import { supabase } from './supabaseClient.js';
+import { createMediaStorage } from './media-storage.js?v=1';
+const mediaStorage = createMediaStorage(supabase);
 
 const player = new AudioPlayer();
 import {installOverseer} from './overseer.js?v=1';
@@ -66,7 +68,7 @@ async function signedUrl(bucket, path) {
     const pending = signedUrlPending.get(key);
     if (pending) return pending;
 
-    const request = supabase.storage.from(bucket).createSignedUrl(path, 3600)
+    const request = mediaStorage.from(bucket).createSignedUrl(path, 3600)
         .then(({ data, error }) => {
             if (epoch !== vaultEpoch) return '';
             if (error) {
@@ -1447,12 +1449,12 @@ $('upload-form').addEventListener('submit', async event => {
             $('upload-progress').textContent = 'UPLOADING ' + (index + 1) + ' / ' + total + ' — ' + item.title;
             const base = authUser.id + '/' + crypto.randomUUID();
             const audioPath = base + '-' + item.audioFile.name.replace(/[^a-z0-9._-]/gi, '_');
-            let result = await supabase.storage.from('audio').upload(audioPath, item.audioFile, { contentType: item.audioFile.type || 'audio/mpeg', upsert: false });
+            let result = await mediaStorage.from('audio').upload(audioPath, item.audioFile, { contentType: item.audioFile.type || 'audio/mpeg', upsert: false });
             if (result.error) throw result.error;
             let coverPath = null;
             if (item.coverFile?.size) {
                 coverPath = base + '-' + item.coverFile.name.replace(/[^a-z0-9._-]/gi, '_');
-                result = await supabase.storage.from('covers').upload(coverPath, item.coverFile, { contentType: item.coverFile.type || 'image/jpeg', upsert: false });
+                result = await mediaStorage.from('covers').upload(coverPath, item.coverFile, { contentType: item.coverFile.type || 'image/jpeg', upsert: false });
                 if (result.error) throw result.error;
             }
             const { error } = await supabase.from('tracks').insert({ user_id: authUser.id, title: item.title.trim(), artist: item.artist.trim(), album: item.album.trim() || null, genre: item.genre.trim() || null, audio_path: audioPath, cover_path: coverPath });
