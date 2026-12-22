@@ -10,11 +10,11 @@ The SQL creates private audio/cover buckets, tables, and row-level security. Aud
 
 ## 2. Add your Supabase keys
 
-Open `app.js` and replace:
+Open `js/supabaseClient.js` and replace:
 
-`YOUR_SUPABASE_URL`
+`SUPABASE_URL`
 
-`YOUR_SUPABASE_PUBLISHABLE_KEY`
+`SUPABASE_PUBLISHABLE_KEY`
 
 with your project's URL and publishable/anon key. Never put a service-role key in this file.
 
@@ -47,6 +47,6 @@ Create an empty repository named `frequency`, upload all files in this folder, t
 - Responsive mobile layout
 - Touch/pointer swipe behavior for collection and wheel/trackpad navigation
 
-## Next production features
+## Deployment notes
 
-The next pass should add playlist track management/reordering, playlist editing/deletion, track editing/deletion, automatic audio duration extraction, drag momentum polish, full-screen Now Playing, mobile swipe-to-skip in Now Playing, profile/settings, PWA install support, and stronger upload validation.
+`index.html` is the production entry point. The live database has additional vault and transmission access policies managed in Supabase; the original `supabase.sql` is a bootstrap script, not a complete production schema export.

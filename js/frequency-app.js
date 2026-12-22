@@ -42,9 +42,22 @@ const fmt = seconds => Number.isFinite(seconds)
 
 const signedUrlCache = new Map();
 const signedUrlPending = new Map();
+let signedUrlOwner = null;
+let vaultEpoch = 0;
+
+function resetVaultCache(userId) {
+    if (signedUrlOwner === userId) return;
+    signedUrlOwner = userId;
+    vaultEpoch++;
+    selectionToken++;
+    signedUrlCache.clear();
+    signedUrlPending.clear();
+}
 
 async function signedUrl(bucket, path) {
-    if (!supabase || !path) return '';
+    if (!supabase || !path || !authUser) return '';
+    resetVaultCache(authUser.id);
+    const epoch = vaultEpoch;
 
     const key = bucket + ':' + path;
     const cached = signedUrlCache.get(key);
@@ -55,6 +68,7 @@ async function signedUrl(bucket, path) {
 
     const request = supabase.storage.from(bucket).createSignedUrl(path, 3600)
         .then(({ data, error }) => {
+            if (epoch !== vaultEpoch) return '';
             if (error) {
                 console.warn(`Could not create signed ${bucket} URL:`, error);
                 return '';
@@ -67,22 +81,27 @@ async function signedUrl(bucket, path) {
             }
             return url;
         })
-        .finally(() => signedUrlPending.delete(key));
+        .finally(() => { if (signedUrlPending.get(key) === request) signedUrlPending.delete(key); });
 
     signedUrlPending.set(key, request);
     return request;
 }
 
 async function hydrateCovers(tracks) {
-    return Promise.all(tracks.map(async track => ({
-        ...track,
-        _coverUrl: track.cover_path
-            ? (await signedUrl('covers', track.cover_path)) || 'assets/default-art.jpg'
-            : 'assets/default-art.jpg'
-    })));
+    const hydrated = [];
+    const epoch = vaultEpoch;
+    for (let i = 0; i < tracks.length && epoch === vaultEpoch; i += 8) {
+        hydrated.push(...await Promise.all(tracks.slice(i, i + 8).map(async track => ({
+            ...track,
+            _coverUrl: track.cover_path
+                ? (await signedUrl('covers', track.cover_path)) || 'assets/logo.png'
+                : 'assets/logo.png'
+        }))));
+    }
+    return hydrated;
 }
 
-const cover = track => track?._coverUrl || 'assets/default-art.jpg';
+const cover = track => track?._coverUrl || 'assets/logo.png';
 
 
 function toast(message) {
@@ -555,7 +574,7 @@ async function playReceivedTransmission(item) {
         title: item.title || 'Untitled',
         artist: item.artist || 'Unknown Artist',
         album: item.album || 'Frequency',
-        artwork: item.cover_path ? ((await signedUrl('covers', item.cover_path)) || 'assets/default-art.jpg') : 'assets/default-art.jpg'
+        artwork: item.cover_path ? ((await signedUrl('covers', item.cover_path)) || 'assets/logo.png') : 'assets/logo.png'
     });
 
     try {
@@ -603,6 +622,7 @@ async function loadIncomingTransmissions() {
     const status = $('transmission-incoming-status');
     const panel = document.querySelector('.transmission-incoming-panel');
     if (!container || !supabase || !authUser) return;
+    const account = authUser.id;
 
     const { data, error } = await supabase.from('transmissions')
         .select('id, sender_id, title, artist, album, audio_path, cover_path, message, created_at, read_at')
@@ -611,6 +631,7 @@ async function loadIncomingTransmissions() {
         .order('created_at', { ascending: false })
         .limit(20);
 
+    if (authUser?.id !== account) return;
     if (error) {
         console.warn('Incoming transmissions failed:', error);
         txInbox.hidden = true;
@@ -632,6 +653,7 @@ async function loadIncomingTransmissions() {
 
     const ids = [...new Set(data.map(item => item.sender_id).filter(Boolean))];
     const result = ids.length ? await supabase.from('profiles').select('id, username').in('id', ids) : { data: [] };
+    if (authUser?.id !== account) return;
     const names = Object.fromEntries((result.data || []).map(row => [row.id, row.username]));
 
     const previousIds = new Set(incomingTransmissionItems.keys());
@@ -646,6 +668,7 @@ async function loadIncomingTransmissions() {
         data.filter(item => item.cover_path).map(async item => [item.id, await signedUrl('covers', item.cover_path)])
     ));
 
+    if (authUser?.id !== account) return;
     if (status) status.textContent = data.length + ' INCOMING SIGNAL' + (data.length === 1 ? '' : 'S');
     panel?.classList.add('has-signal');
     txInbox.hidden = false;
@@ -654,7 +677,7 @@ async function loadIncomingTransmissions() {
     container.innerHTML = data.map(item => {
         const sender = names[item.sender_id] || 'UNKNOWN STATION';
         return '<article class="transmission-incoming-item unread" data-transmission-id="' + esc(item.id) + '">' +
-            '<div class="transmission-incoming-art"><img src="' + esc(artUrls[item.id] || 'assets/default-art.jpg') + '" alt=""></div>' +
+            '<div class="transmission-incoming-art"><img src="' + esc(artUrls[item.id] || 'assets/logo.png') + '" alt=""></div>' +
             '<div class="transmission-incoming-copy"><span class="micro-label">INCOMING SIGNAL</span>' +
             '<strong>' + esc(item.title || 'UNTITLED SIGNAL') + '</strong><small>' + esc(item.artist || 'UNKNOWN ARTIST') + ' // FROM @' + esc(sender) + '</small>' +
             (item.message ? '<p>' + esc(item.message) + '</p>' : '') + '</div>' +
@@ -856,6 +879,7 @@ syncVolumeUI();
 $('sign-out').addEventListener('click', async () => {
     await supabase?.auth.signOut();
     authUser = null;
+    resetVaultCache(null);
     profileUsername = '';
     currentIndex = 0;
     player.pause();
@@ -913,99 +937,20 @@ $('auth-signup').addEventListener('click', async () => {
     }
 });
 
-async function repairAcceptedTransmissionTracks() {
-    if (!supabase || !authUser) return 0;
-
-    const { data: transmissions, error: transmissionError } = await supabase
-        .from('transmissions')
-        .select('id, audio_path, cover_path')
-        .eq('recipient_id', authUser.id)
-        .order('created_at', { ascending: true });
-
-    if (transmissionError || !transmissions?.length) return 0;
-
-    const sourcePaths = [...new Set(transmissions.map(item => item.audio_path).filter(Boolean))];
-
-    const { data: brokenTracks, error: trackError } = await supabase
-        .from('tracks')
-        .select('id, title, artist, album, audio_path, cover_path')
-        .eq('user_id', authUser.id)
-        .in('audio_path', sourcePaths);
-
-    if (trackError || !brokenTracks?.length) return 0;
-
-    let repaired = 0;
-
-    for (const track of brokenTracks) {
-        const transmission = transmissions.find(item => item.audio_path === track.audio_path);
-        if (!transmission) continue;
-
-        const base = authUser.id + '/' + crypto.randomUUID();
-        const sourceName = track.audio_path.split('/').pop() || 'signal.mp3';
-        const safeAudioName = sourceName.replace(/[^a-z0-9._-]/gi, '_');
-        const recipientAudioPath = base + '-' + safeAudioName;
-
-        const audioCopy = await supabase.storage.from('audio').copy(
-            track.audio_path,
-            recipientAudioPath
-        );
-
-        if (audioCopy.error) {
-            console.warn('Could not repair transmitted audio:', audioCopy.error);
-            continue;
-        }
-
-        let recipientCoverPath = null;
-
-        if (track.cover_path) {
-            const sourceCoverName = track.cover_path.split('/').pop() || 'cover.jpg';
-            const safeCoverName = sourceCoverName.replace(/[^a-z0-9._-]/gi, '_');
-            recipientCoverPath = base + '-' + safeCoverName;
-
-            const coverCopy = await supabase.storage.from('covers').copy(
-                track.cover_path,
-                recipientCoverPath
-            );
-
-            if (coverCopy.error) {
-                console.warn('Could not repair transmitted cover:', coverCopy.error);
-                recipientCoverPath = null;
-            }
-        }
-
-        const { error: updateError } = await supabase
-            .from('tracks')
-            .update({
-                audio_path: recipientAudioPath,
-                cover_path: recipientCoverPath
-            })
-            .eq('id', track.id)
-            .eq('user_id', authUser.id);
-
-        if (updateError) {
-            console.warn('Could not update repaired track:', updateError);
-            await supabase.storage.from('audio').remove([recipientAudioPath]);
-            if (recipientCoverPath) await supabase.storage.from('covers').remove([recipientCoverPath]);
-            continue;
-        }
-
-        repaired++;
-    }
-
-    return repaired;
-}
-
 async function load() {
     if (!supabase || !authUser) {
         renderEmpty();
         return;
     }
 
+    resetVaultCache(authUser.id);
+    const epoch = vaultEpoch;
     const { data, error } = await supabase
         .from('tracks')
         .select('*')
         .order('created_at', { ascending: true });
 
+    if (epoch !== vaultEpoch) return;
     if (error) {
         renderEmpty();
         fault('Library');
@@ -1016,7 +961,7 @@ async function load() {
 
     // Make the music list usable immediately. Cover art and receiver polling
     // are secondary work and must not block the first playable signal.
-    playlist = (data || []).map(track => ({ ...track, _coverUrl: 'assets/default-art.jpg' }));
+    playlist = (data || []).map(track => ({ ...track, _coverUrl: 'assets/logo.png' }));
     currentIndex = Math.min(currentIndex, Math.max(0, playlist.length - 1));
 
     if (playlist.length) {
@@ -1027,6 +972,7 @@ async function load() {
 
     // Finish non-critical work after the player is ready.
     hydrateCovers(data || []).then(hydrated => {
+        if (epoch !== vaultEpoch) return;
         const coversById = new Map(hydrated.map(track => [track.id, track._coverUrl]));
         playlist.forEach(track => {
             if (coversById.has(track.id)) track._coverUrl = coversById.get(track.id);
@@ -1059,8 +1005,8 @@ function renderEmpty() {
     if ($('share-dialog').open) $('share-dialog').close();
     playlist = [];
     currentIndex = 0;
-    $('current-album-art').src = 'assets/default-art.jpg';
-    $('player-thumb').src = 'assets/default-art.jpg';
+    $('current-album-art').src = 'assets/logo.png';
+    $('player-thumb').src = 'assets/logo.png';
     $('hero-title').textContent = 'VAULT EMPTY';
     $('hero-artist').textContent = authUser ? 'UPLOAD A SIGNAL' : 'ENTER YOUR VAULT';
     $('player-title').textContent = 'VAULT EMPTY';
@@ -1433,7 +1379,7 @@ function renderUploadQueue() {
     $('submit-upload').disabled = !uploadQueue.length;
     queue.innerHTML = uploadQueue.length ? uploadQueue.map(item => {
         return '<article class="upload-item" data-upload-id="' + item.id + '">' +
-            '<div class="upload-art-wrap"><img class="upload-art" src="' + esc(item.coverUrl || 'assets/default-art.jpg') + '" alt=""><label class="cover-change" title="Change cover"><span>ART</span><input class="cover-input" type="file" accept="image/*" data-upload-id="' + item.id + '"></label></div>' +
+            '<div class="upload-art-wrap"><img class="upload-art" src="' + esc(item.coverUrl || 'assets/logo.png') + '" alt=""><label class="cover-change" title="Change cover"><span>ART</span><input class="cover-input" type="file" accept="image/*" data-upload-id="' + item.id + '"></label></div>' +
             '<div class="upload-file-meta"><strong>' + esc(item.audioFile.name) + '</strong><small>' + formatFileSize(item.audioFile.size) + '</small></div>' +
             '<div class="upload-fields">' +
                 '<label>TITLE<input data-field="title" data-upload-id="' + item.id + '" value="' + esc(item.title) + '" required></label>' +
@@ -1531,7 +1477,15 @@ renderUploadQueue();
 
 installOverseer(supabase,player);
 supabase?.auth.onAuthStateChange((_event, sessionData) => {
+    const previous = authUser?.id || null;
     authUser = sessionData?.user || null;
+    resetVaultCache(authUser?.id || null);
+    if (previous && previous !== authUser?.id) {
+        player.pause();
+        player.audio.removeAttribute('src');
+        player.audio.load();
+        renderEmpty();
+    }
     profile();
     startIncomingTransmissionPolling();
 });
