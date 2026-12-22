@@ -93,106 +93,68 @@ function toast(message) {
 
 let roomTransitionBusy = false;
 
-function room(name) {
-    if (!rooms.includes(name)) return;
-    const current = rooms.find(roomName => $(`room-${roomName}`)?.classList.contains('active-room'));
-    if (current === name || roomTransitionBusy) return;
+function activateRoom(name) {
+    rooms.forEach(key => $(`room-${key}`)?.classList.toggle('active-room', key === name));
+    nav.forEach(button => button.classList.toggle('active', button.dataset.tab === name));
+    if (name === 'list') renderList();
+}
 
-    const transition = $('room-transition');
-    const transitionIndex = transition?.querySelector('.room-transition-index');
-    const transitionName = transition?.querySelector('.room-transition-name');
-    const destination = $(`room-${name}`);
-
-    if (!transition || !destination) {
-        rooms.forEach(roomName => {
-            const section = $(`room-${roomName}`);
-            if (section) section.classList.toggle('active-room', roomName === name);
-        });
-        nav.forEach(button => button.classList.toggle('active', button.dataset.tab === name));
-        if (name === 'list') renderList();
+async function room(name) {
+    if (!rooms.includes(name) || roomTransitionBusy || $(`room-${name}`)?.classList.contains('active-room')) return;
+    const shade = $('room-transition');
+    if (!shade?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        activateRoom(name);
         return;
     }
 
+    // Extinguish the room from the ceiling down. Swap only behind solid black.
     roomTransitionBusy = true;
-    const index = String(rooms.indexOf(name) + 1).padStart(2, '0');
-    const labels = { collection:'ARCHIVE CHAMBER', list:'ARCHIVE INDEX', equalizer:'AUDIO COMMAND CENTER', transmission:'TRANSMISSION CHAMBER', profile:'PRIVATE CHAMBER' };
-    transitionIndex.textContent = `ROOM ${index}`;
-    transitionName.textContent = labels[name] || name.toUpperCase();
-    document.body.classList.remove('room-arriving');
-    document.body.classList.add('room-entering');
-
-    window.setTimeout(() => {
-        rooms.forEach(roomName => {
-            const section = $(`room-${roomName}`);
-            if (section) section.classList.toggle('active-room', roomName === name);
-        });
-        nav.forEach(button => button.classList.toggle('active', button.dataset.tab === name));
-        if (name === 'list') renderList();
-
-        document.body.classList.remove('room-entering');
-        document.body.classList.add('room-arriving');
-
-        window.setTimeout(() => {
-            document.body.classList.remove('room-arriving');
-            roomTransitionBusy = false;
-        }, 400);
-    }, 300);
+    const animations = [];
+    let switched = false;
+    function swap() {
+        if (switched) return;
+        switched = true;
+        activateRoom(name);
+    }
+    try {
+        const timing = {duration:750, fill:'both'};
+        const glow = $('room-afterglow');
+        const falloff = $('room-falloff');
+        shade.classList.add('lights-out');
+        animations.push(shade.animate([
+            {opacity:0, easing:'ease-in'},
+            {opacity:1, offset:300/750},
+            {opacity:1, offset:400/750, easing:'ease-out'},
+            {opacity:0}
+        ],timing));
+        animations.push(falloff.animate([
+            {transform:'translateY(-100%)',easing:'ease-in-out'},
+            {transform:'translateY(0)',offset:300/750},
+            {transform:'translateY(0)',offset:400/750,easing:'ease-in-out'},
+            {transform:'translateY(-100%)'}
+        ],timing));
+        animations.push(glow.animate([
+            {opacity:0},{opacity:.68,offset:.28},
+            {opacity:0,offset:.5},{opacity:.48,offset:.74},{opacity:0}
+        ],timing));
+        const blackout = shade.animate([{visibility:'visible'},{visibility:'visible'}],350);
+        animations.push(blackout);
+        await blackout.finished;
+        swap();
+        await animations[0].finished;
+    } catch {
+        swap();
+    } finally {
+        animations.forEach(animation => animation.cancel());
+        shade.classList.remove('lights-out');
+        roomTransitionBusy = false;
+    }
 }
 
-nav.forEach(button => {
-    button.addEventListener('click', event => {
-        event.preventDefault();
-        const destination = button.dataset.tab;
-        if (!rooms.includes(destination)) return;
-
-        const current = rooms.find(roomName => $(`room-${roomName}`)?.classList.contains('active-room'));
-        if (current === destination || roomTransitionBusy) return;
-
-        const transition = $('room-transition');
-        const transitionIndex = transition?.querySelector('.room-transition-index');
-        const transitionName = transition?.querySelector('.room-transition-name');
-        const destinationRoom = $(`room-${destination}`);
-
-        if (!transition || !transitionIndex || !transitionName || !destinationRoom) {
-            room(destination);
-            return;
-        }
-
-        roomTransitionBusy = true;
-        const index = String(rooms.indexOf(destination) + 1).padStart(2, '0');
-        const labels = {
-            collection: 'ARCHIVE CHAMBER',
-            list: 'ARCHIVE INDEX',
-            equalizer: 'AUDIO COMMAND CENTER',
-            transmission: 'TRANSMISSION CHAMBER',
-            profile: 'PRIVATE CHAMBER'
-        };
-
-        transitionIndex.textContent = `ROOM ${index}`;
-        transitionName.textContent = labels[destination] || destination.toUpperCase();
-
-        document.body.classList.remove('room-arriving');
-        void transition.offsetWidth;
-        document.body.classList.add('room-entering');
-
-        window.setTimeout(() => {
-            rooms.forEach(roomName => {
-                const section = $(`room-${roomName}`);
-                if (section) section.classList.toggle('active-room', roomName === destination);
-            });
-            nav.forEach(item => item.classList.toggle('active', item === button));
-            if (destination === 'list') renderList();
-
-            document.body.classList.remove('room-entering');
-            document.body.classList.add('room-arriving');
-
-            window.setTimeout(() => {
-                document.body.classList.remove('room-arriving');
-                roomTransitionBusy = false;
-            }, 700);
-        }, 300);
-    });
-});
+nav.forEach(button => button.addEventListener('click', event => {
+    event.preventDefault();
+    room(button.dataset.tab);
+}));
 
 $('brand-button').addEventListener('click', () => room('collection'));
 
