@@ -64,3 +64,17 @@ test('upload requires account ownership, explicit enable, quota reservation and 
  assert.equal((await put(path,full)).status,507);assert.equal(writes,1);
  }finally{globalThis.fetch=original;}
 });
+test('storage ledger refuses oversubscription and preserves earlier reservations',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const {StorageBudget}=await import('./worker.mjs');
+ const db=new DatabaseSync(':memory:');
+ const sql={exec(query,...args){const stmt=db.prepare(query);const rows=stmt.all(...args);return {toArray:()=>rows,one:()=>rows[0]};}};
+ const ledger=new StorageBudget({storage:{sql}},{INITIAL_BYTES:'7999999900'});
+ const req=bytes=>new Request('https://budget.internal',{method:'POST',body:String(bytes)});
+ assert.equal((await ledger.fetch(req(60))).status,200);
+ assert.equal((await ledger.fetch(req(41))).status,507);
+ assert.equal((await ledger.fetch(req(40))).status,200);
+ assert.equal((await ledger.fetch(req(1))).status,507);
+ assert.deepEqual(await (await ledger.fetch(new Request('https://budget.internal'))).json(),{used:8000000000,attempts:2,limit:8000000000});
+ db.close();
+});
