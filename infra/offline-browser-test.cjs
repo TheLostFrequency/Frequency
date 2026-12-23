@@ -1,0 +1,40 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
+ try{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true});
+ const page=await context.newPage();
+ page.on('pageerror',err=>console.error('PAGE',err.message));
+ await page.goto((process.env.TEST_BASE_URL||'http://127.0.0.1:8765')+'/offline/index.html');
+ await page.getByRole('button',{name:'CREATE OFFLINE VAULT'}).waitFor();
+ await page.locator('#pass').fill('test-unique-passphrase-123');
+ await page.locator('#confirm-pass').fill('test-unique-passphrase-123');
+ await page.getByRole('button',{name:'CREATE OFFLINE VAULT'}).click();
+ await page.locator('#vault').waitFor();
+ await page.locator('#files').setInputFiles(process.env.TEST_AUDIO_FILE||'/tmp/frequency-offline-tone.wav');
+ await page.getByText('1 local copies saved.').waitFor();
+ await page.getByRole('button',{name:'frequency-offline-tone'}).click();
+ await page.waitForFunction(()=>document.querySelector('audio').readyState>=2);
+ const data=await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('frequency-offline-v1');r.onsuccess=()=>resolve(r.result);r.onerror=reject});const records=await new Promise(resolve=>{const r=db.transaction('tracks').objectStore('tracks').getAll();r.onsuccess=()=>resolve(r.result)});db.close();return {size:records[0].size,fields:Object.keys(records[0]),serialized:JSON.stringify(records[0])};});
+ assert(!data.serialized.includes('frequency-offline-tone'));
+ assert(!data.fields.includes('audio'));
+ await page.getByRole('button',{name:'LOCK',exact:true}).click();
+ await page.locator('#pass').fill('wrong-passphrase-1234');
+ await page.getByRole('button',{name:'UNLOCK',exact:true}).click();
+ await page.getByText('Incorrect offline passphrase',{exact:false}).waitFor();
+ await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+ await context.setOffline(true);
+ await page.reload();
+ await page.getByRole('button',{name:'UNLOCK',exact:true}).waitFor();
+ await page.locator('#pass').fill('test-unique-passphrase-123');
+ await page.getByRole('button',{name:'UNLOCK',exact:true}).click();
+ await page.getByRole('button',{name:'frequency-offline-tone'}).waitFor();
+ await page.getByRole('button',{name:'frequency-offline-tone'}).click();
+ await page.waitForFunction(()=>document.querySelector('audio').readyState>=2);
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'REMOVE',exact:true}).click();
+ await page.getByText('0.0 MB / 500 MB').waitFor();
+ console.log('Offline browser test passed: create, import, encrypted metadata, play, lock, wrong password rejection, offline reload/play, local removal.');
+ } finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
