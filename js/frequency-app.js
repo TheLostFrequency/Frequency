@@ -90,15 +90,21 @@ async function signedUrl(bucket, path) {
 }
 
 async function hydrateCovers(tracks) {
-    const hydrated = [];
-    const epoch = vaultEpoch;
+    const hydrated = [], epoch = vaultEpoch;
     for (let i = 0; i < tracks.length && epoch === vaultEpoch; i += 8) {
-        hydrated.push(...await Promise.all(tracks.slice(i, i + 8).map(async track => ({
-            ...track,
-            _coverUrl: track.cover_path
-                ? (await signedUrl('covers', track.cover_path)) || 'assets/logo.png'
-                : 'assets/logo.png'
-        }))));
+        const batch=tracks.slice(i,i+8), paths=[...new Set(batch.map(t=>t.cover_path).filter(Boolean))];
+        const missing=paths.filter(p=>!(signedUrlCache.get('covers:'+p)?.expiresAt>Date.now()));
+        if(missing.length){
+            try {
+                const {data,error}=await mediaStorage.from('covers').createSignedUrls(missing,3600);
+                if(epoch!==vaultEpoch)return [];
+                if(!error&&Array.isArray(data))for(const item of data){
+                    if(missing.includes(item.path)&&item.signedUrl)signedUrlCache.set('covers:'+item.path,{url:item.signedUrl,expiresAt:Date.now()+50*60*1000});
+                }
+            }catch{ /* Missing artwork uses the existing logo fallback. */ }
+        }
+        if(epoch!==vaultEpoch)return [];
+        for(const track of batch)hydrated.push({...track,_coverUrl:signedUrlCache.get('covers:'+track.cover_path)?.url||'assets/logo.png'});
     }
     return hydrated;
 }
@@ -619,7 +625,15 @@ async function showTransmissionAlert(item) {
     if (transmissionAlertItem === item) alert.hidden = false;
 }
 
+let incomingRequest = null, incomingRetryAt=0, incomingFailures=0;
 async function loadIncomingTransmissions() {
+    if(!authUser || Date.now()<incomingRetryAt)return;
+    if(incomingRequest)return incomingRequest;
+    const epoch=vaultEpoch;
+    const task=loadIncomingTransmissionsCore().then(ok=>{if(vaultEpoch!==epoch)return;if(ok===false){incomingFailures=Math.min(6,incomingFailures+1);incomingRetryAt=Date.now()+Math.min(300000,5000*2**incomingFailures);}else{incomingFailures=0;incomingRetryAt=0;}}).catch(()=>{if(vaultEpoch===epoch){incomingFailures=Math.min(6,incomingFailures+1);incomingRetryAt=Date.now()+Math.min(300000,5000*2**incomingFailures);}}).finally(()=>{if(incomingRequest===task)incomingRequest=null;});
+    incomingRequest=task; return task;
+}
+async function loadIncomingTransmissionsCore() {
     const container = $('transmission-incoming-list');
     const status = $('transmission-incoming-status');
     const panel = document.querySelector('.transmission-incoming-panel');
@@ -639,7 +653,7 @@ async function loadIncomingTransmissions() {
         txInbox.hidden = true;
         panel?.classList.remove('has-signal');
         if (panel) panel.hidden = true;
-        return;
+        return false;
     }
 
     if (!data?.length) {
@@ -711,6 +725,7 @@ async function loadIncomingTransmissions() {
 
 function startIncomingTransmissionPolling() {
     clearInterval(incomingTransmissionPollTimer);
+    incomingRequest=null;incomingRetryAt=0;incomingFailures=0;
     txInbox.hidden = txPanel.hidden = true;
     incomingTransmissionItems.clear();
     closeTransmissionAlert();
@@ -901,7 +916,7 @@ $('auth-form').addEventListener('submit', async event => {
     $('auth-message').textContent = 'AUTHENTICATING...';
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-        $('auth-message').textContent = error.message;
+        $('auth-message').textContent = /exceed.*quota|service.*restricted/i.test(error.message||'') || error.status===402 ? 'Cloud service is temporarily restricted. Your saved Offline Vault copies are available separately.' : error.message;
         return;
     }
     authUser = data.user;
@@ -925,7 +940,7 @@ $('auth-signup').addEventListener('click', async () => {
     $('auth-message').textContent = 'CREATING VAULT...';
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
-        $('auth-message').textContent = error.message;
+        $('auth-message').textContent = /exceed.*quota|service.*restricted/i.test(error.message||'') || error.status===402 ? 'Cloud service is temporarily restricted. Your saved Offline Vault copies are available separately.' : error.message;
         return;
     }
     if (data.session) {
@@ -989,6 +1004,37 @@ async function load() {
 
     loadIncomingTransmissions();
 }
+
+// Offline save requires explicit action and a pre-existing separate local vault.
+let offlineSelection = null, offlineController = null;
+const offlineDialog = $('offline-save-dialog');
+$('offline-save-open').addEventListener('click', () => {
+    if (!authUser || !playlist[currentIndex]) { toast('Select a signal while signed in first.'); return; }
+    offlineSelection = { track: playlist[currentIndex], uid: authUser.id, epoch: vaultEpoch };
+    $('offline-save-track').textContent = offlineSelection.track.title || 'Selected signal';
+    $('offline-save-status').textContent = '';
+    $('offline-save-pass').value = '';
+    offlineDialog.showModal();
+});
+offlineDialog.addEventListener('close', () => {
+    offlineController?.abort(); $('offline-save-pass').value = ''; offlineSelection = null;
+});
+$('offline-save-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const selected = offlineSelection;
+    if (!selected || offlineController) return;
+    const controller = new AbortController(); offlineController = controller;
+    const isCurrent = () => authUser?.id === selected.uid && vaultEpoch === selected.epoch && !controller.signal.aborted;
+    const passphrase = $('offline-save-pass').value; $('offline-save-pass').value = '';
+    $('offline-save-submit').disabled = true; $('offline-save-status').textContent = 'Preparing local copy…';
+    try {
+        const {saveOffline} = await import('./save-offline.js?v=1');
+        await saveOffline({track:selected.track,passphrase,getSignedUrl:signedUrl,isCurrent,signal:controller.signal});
+        if(isCurrent() && offlineDialog.open) $('offline-save-status').textContent = 'Saved to Offline Vault.';
+    } catch(error) {
+        if(offlineDialog.open) $('offline-save-status').textContent = error.message || 'Could not save a local copy.';
+    } finally {offlineController=null; $('offline-save-submit').disabled=false;}
+});
 
 $('open-share').addEventListener('click', async () => {
     const track = playlist[currentIndex];
@@ -1481,6 +1527,7 @@ installOverseer(supabase,player);
 supabase?.auth.onAuthStateChange((_event, sessionData) => {
     const previous = authUser?.id || null;
     authUser = sessionData?.user || null;
+    if(previous && previous !== authUser?.id) { offlineController?.abort(); if(offlineDialog.open) offlineDialog.close(); }
     resetVaultCache(authUser?.id || null);
     if (previous && previous !== authUser?.id) {
         player.pause();
