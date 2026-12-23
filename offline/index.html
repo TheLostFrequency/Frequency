@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0c"><title>Frequency | Offline Vault</title><link rel="stylesheet" href="./offline.css"></head>
+<body><main>
+<header><a href="../index.html" aria-label="Return to Frequency">FREQUENCY</a><span>OFFLINE VAULT</span></header>
+<section id="locked"><h1>Private access</h1><p>This is a separate vault on this device. It does not sign in to your cloud account or restore unavailable cloud songs.</p><form id="unlock-form"><label for="pass">Offline passphrase</label><input type="password" id="pass" minlength="12" maxlength="256" autocomplete="off" required><div id="confirm-wrap" hidden><label for="confirm-pass">Confirm passphrase</label><input type="password" id="confirm-pass" minlength="12" maxlength="256" autocomplete="off"></div><button id="unlock">UNLOCK</button></form><p class="muted">Use a unique passphrase unrelated to your Frequency login. No password reset is possible. Browser storage can be erased by the device.</p></section>
+<section id="vault" hidden><div class="bar"><h1>Local collection</h1><button id="lock">LOCK</button></div><p id="usage"></p><label class="button" for="files">IMPORT AUDIO FILES</label><input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac,.ogg,.opus,.aiff" multiple hidden><p class="muted">Only copies saved to this device appear here. Deleting a local copy does not affect your cloud vault.</p>
+<div class="player"><h2 id="now">Select a signal</h2><audio id="audio" controls preload="none"></audio></div><ul id="tracks"></ul></section>
+<p id="status" role="status" aria-live="polite"></p><p id="offline-state" class="muted"></p>
+</main><script type="module" src="./offline.mjs"></script></body></html>
