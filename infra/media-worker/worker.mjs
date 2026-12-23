@@ -3,6 +3,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LIMIT = 8_000_000_000;
 const MAX = { audio: 40_000_000, covers: 8_000_000 };
 const TTL = 3600;
+const DAILY_WRITES = 1000;
 const enc = new TextEncoder();
 const fail = (status, message) => Object.assign(new Error(message), {status});
 export function validPath(bucket, path) {
@@ -15,6 +16,7 @@ export function parseRange(range, size) {
   if (!range) return null;
   const m = /^bytes=(\d*)-(\d*)$/.exec(range);
   if (!m || !size || (!m[1] && !m[2])) throw fail(416, 'Invalid range');
+  if ((m[1]&&!Number.isSafeInteger(Number(m[1])))||(m[2]&&!Number.isSafeInteger(Number(m[2])))) throw fail(416,'Invalid range');
   const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
   const end = m[1] && m[2] ? Math.min(size - 1, Number(m[2])) : size - 1;
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= size || start > end) throw fail(416, 'Invalid range');
@@ -84,6 +86,14 @@ async function serve(request,env,url,h) {
   const bucket=url.searchParams.get('bucket'), path=url.searchParams.get('path'), exp=Number(url.searchParams.get('exp'));
   if (!await verify(env,bucket,path,exp,url.searchParams.get('sig'))) throw fail(403,'Expired or invalid media link');
   const objectKey=bucket+'/'+path;
+  // Ordinary full reads (especially cover artwork) use one R2 operation.
+  if(request.method==='GET' && !request.headers.has('Range')){
+    const obj=await env.MEDIA.get(objectKey);
+    if(!obj)throw fail(404,'Media not found');
+    h.set('Content-Type',mime(bucket,path));h.set('Content-Length',String(obj.size));
+    h.set('Accept-Ranges','bytes');h.set('ETag',obj.httpEtag);
+    return new Response(obj.body,{status:200,headers:h});
+  }
   const head=await env.MEDIA.head(objectKey);
   if (!head) throw fail(404,'Media not found');
   h.set('Content-Type',mime(bucket,path)); h.set('Accept-Ranges','bytes'); h.set('ETag',head.httpEtag);
@@ -101,6 +111,7 @@ async function serve(request,env,url,h) {
 export class StorageBudget {
   constructor(state,env) {this.sql=state.storage.sql; this.env=env;
     this.sql.exec('CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, used INTEGER NOT NULL, attempts INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS daily (day TEXT PRIMARY KEY, attempts INTEGER NOT NULL)');
   }
   async fetch(request) {
     const baseline=Number(this.env.INITIAL_BYTES);
@@ -109,11 +120,16 @@ export class StorageBudget {
     if (request.method==='POST') {
       const bytes=Number(await request.text());
       if (!Number.isSafeInteger(bytes)||bytes<=0||bytes>MAX.audio) return new Response('Invalid size',{status:400});
-      // Single conditional statement prevents concurrent oversubscription.
+      const day=new Date().toISOString().slice(0,10);
+      // All statements below are synchronous in this single Durable Object.
+      this.sql.exec('INSERT OR IGNORE INTO daily VALUES (?,0)',day);
+      if(this.sql.exec('SELECT attempts FROM daily WHERE day=?',day).one().attempts>=DAILY_WRITES)return new Response('Daily upload limit reached',{status:429});
+      this.sql.exec('UPDATE daily SET attempts=attempts+1 WHERE day=?',day);
       const updated=this.sql.exec('UPDATE budget SET used=used+?, attempts=attempts+1 WHERE id=1 AND used+?<=? AND attempts<500000 RETURNING used',bytes,bytes,LIMIT).toArray();
       if (!updated.length) return new Response('Storage safety limit reached',{status:507});
     } else if(request.method!=='GET') return new Response(null,{status:405});
-    return Response.json({...this.sql.exec('SELECT used, attempts FROM budget WHERE id=1').one(),limit:LIMIT});
+    const day=new Date().toISOString().slice(0,10);const today=this.sql.exec('SELECT attempts FROM daily WHERE day=?',day).toArray()[0]?.attempts||0;
+    return Response.json({...this.sql.exec('SELECT used, attempts FROM budget WHERE id=1').one(),limit:LIMIT,today,dailyLimit:DAILY_WRITES});
   }
 }
 function budget(env){return env.BUDGET.get(env.BUDGET.idFromName('frequency-global-v1'));}
@@ -131,6 +147,17 @@ export default {async fetch(request,env) {
       return json(await result.json(),200,h);
     }
     const bucket=url.searchParams.get('bucket'),path=url.searchParams.get('path');
+    if(url.pathname==='/sign-many' && request.method==='POST'){
+      const paths=[...new Set(url.searchParams.getAll('path'))];
+      if(!paths.length||paths.length>8||paths.some(p=>!validPath(bucket,p)))throw fail(400,'Invalid media paths');
+      const exp=Math.floor(Date.now()/1000)+TTL, result=[];
+      for(const p of paths){
+        if(!await canRead(env,user,bucket,p)){result.push({path:p,signedUrl:null,error:'Not authorized'});continue;}
+        const link=new URL('/media',url.origin);link.search=new URLSearchParams({bucket,path:p,exp:String(exp),sig:await sign(env,bucket,p,exp)});
+        result.push({path:p,signedUrl:link.href,error:null});
+      }
+      return json(result,200,h);
+    }
     if(!validPath(bucket,path)) throw fail(400,'Invalid media path');
     if(url.pathname==='/sign' && request.method==='POST') {
       if(!await canRead(env,user,bucket,path)) throw fail(403,'Media not in your vault');
