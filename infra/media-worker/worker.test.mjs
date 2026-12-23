@@ -75,6 +75,22 @@ test('storage ledger refuses oversubscription and preserves earlier reservations
  assert.equal((await ledger.fetch(req(41))).status,507);
  assert.equal((await ledger.fetch(req(40))).status,200);
  assert.equal((await ledger.fetch(req(1))).status,507);
- assert.deepEqual(await (await ledger.fetch(new Request('https://budget.internal'))).json(),{used:8000000000,attempts:2,limit:8000000000});
+ assert.deepEqual(await (await ledger.fetch(new Request('https://budget.internal'))).json(),{used:8000000000,attempts:2,limit:8000000000,today:4,dailyLimit:1000});
  db.close();
+});
+
+test('batch signing checks every foreign path and authenticates only once',async()=>{
+ const original=globalThis.fetch;let authCalls=0,controlCalls=0;
+ globalThis.fetch=async url=>{if(String(url).endsWith('/auth/v1/user')){authCalls++;return Response.json({id:alice});}if(String(url).includes('frequency_control')){controlCalls++;return Response.json({blocked:false});}return Response.json([]);};
+ try{
+ const u=new URL('https://media.example/sign-many');u.searchParams.set('bucket','audio');u.searchParams.append('path',path);u.searchParams.append('path',foreign);
+ const r=await worker.fetch(new Request(u,{method:'POST',headers:{Origin:env.APP_ORIGIN,Authorization:'Bearer test'}}),{...env,SUPABASE_URL:'https://db.example',SUPABASE_KEY:'public'});
+ assert.equal(r.status,200);const rows=await r.json();assert(rows[0].signedUrl);assert.equal(rows[1].signedUrl,null);assert.equal(authCalls,1);assert.equal(controlCalls,1);
+ }finally{globalThis.fetch=original;}
+});
+test('full GET avoids extra R2 HEAD operation',async()=>{
+ const exp=Math.floor(Date.now()/1000)+3600,sig=await sign(env,'audio',path,exp);
+ const u=new URL('https://media.example/media');u.search=new URLSearchParams({bucket:'audio',path,exp:String(exp),sig});
+ let gets=0;const r=await worker.fetch(new Request(u),{...env,MEDIA:{head:async()=>{throw Error('unexpected HEAD')},get:async()=>{gets++;return {body:new Uint8Array([1,2]),size:2,httpEtag:'"etag"'}}}});
+ assert.equal(r.status,200);assert.equal(gets,1);assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[1,2]);
 });
