@@ -71,11 +71,12 @@ export function installOverseer(db,player) {
   if(r2Enabled){
    const {data:budget,error}=await createMediaStorage(db).stats();
    if(version!==epoch||!panel.open)return;
-   if(error){el('ov-left').textContent='Unavailable';el('ov-space').textContent='Could not verify R2 storage budget';}
-   else{el('ov-left').textContent=(Math.max(0,budget.limit-budget.used)/1e6).toFixed(1)+' MB';el('ov-space').textContent=(budget.used/1e6).toFixed(1)+' MB reserved of '+(budget.limit/1e9)+' GB safety budget';}
+   if(error){el('ov-left').textContent='Unavailable';el('ov-space').textContent='Could not verify R2 storage budget';el('ov-usage-warning').textContent='Check provider dashboards before further uploads.';}
+   else{el('ov-left').textContent=(Math.max(0,budget.limit-budget.used)/1e6).toFixed(1)+' MB';el('ov-space').textContent=(budget.used/1e6).toFixed(1)+' MB reserved of '+(budget.limit/1e9)+' GB safety budget';const warning=budget.used/budget.limit>=.9?'Storage guard nearly full. ':budget.used/budget.limit>=.75?'Storage guard above 75%. ':'';el('ov-usage-warning').textContent=warning+'Today: '+budget.today+' / '+budget.dailyLimit+' upload attempts. Provider-wide billing usage is shown in provider dashboards.';}
   }else{
   el('ov-left').textContent=Math.max(0,1000-mb).toFixed(1)+' MB';
   el('ov-space').textContent=mb.toFixed(1)+' MB used of 1 GB · Free plan';
+  el('ov-usage-warning').textContent=(mb>=900?'Storage nearly full. ':mb>=750?'Storage above 75%. ':'')+'Egress usage must be checked in the Supabase dashboard.';
   }
   el('ov-users').replaceChildren();
   for(const u of users){
