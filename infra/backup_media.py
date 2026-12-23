@@ -90,7 +90,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest="action",required=True)
     a=sub.add_parser("snapshot");a.add_argument("metadata");a.add_argument("directory")
     a=sub.add_parser("verify");a.add_argument("directory")
-    a=sub.add_parser("restore");a.add_argument("directory");a.add_argument("--write",action="store_true");a.add_argument("--confirm-bucket")
+    a=sub.add_parser("restore");a.add_argument("directory");a.add_argument("--write",action="store_true");a.add_argument("--confirm-bucket");a.add_argument("--confirmed-other-storage-bytes",type=int)
     args=p.parse_args()
     if args.action=="verify":
         m=verify(args.directory);print("Verified",len(m["objects"]),"objects and metadata")
@@ -98,7 +98,11 @@ def main():
         n,size=snapshot(client("R2","auto"),required("R2_BUCKET"),args.metadata,args.directory);print("Verified backup:",n,"objects,",size,"bytes")
     else:
         bucket=required("R2_RESTORE_BUCKET")
-        if args.write and args.confirm_bucket!=bucket:p.error("Explicit --confirm-bucket required")
+        if args.write:
+            if args.confirm_bucket!=bucket:p.error("Explicit --confirm-bucket required")
+            if args.confirmed_other_storage_bytes is None or args.confirmed_other_storage_bytes<0:p.error("Confirm provider-wide bytes in all other buckets")
+            recovered=sum(r["size"] for r in verify(args.directory)["objects"])
+            if recovered+args.confirmed_other_storage_bytes>MAX_BYTES:p.error("Recovery would exceed the 8 GB account safety ceiling")
         n=restore(client("R2","auto"),bucket,args.directory,args.write);print("Verified recovery" if args.write else "Dry run",n,"objects")
 if __name__=="__main__":
     try:main()
