@@ -9,7 +9,7 @@ export function createMediaStorage(db, endpoint = MEDIA_ENDPOINT, fetcher = fetc
             if (error || !data?.session?.access_token) throw new Error('Sign in again.');
             const url = new URL(route, endpoint);
             if (url.protocol !== 'https:') throw new Error('Invalid media server.');
-            if (bucket) url.search = new URLSearchParams({ bucket, path });
+            if (bucket) { url.searchParams.set('bucket',bucket); for(const p of Array.isArray(path)?path:[path])url.searchParams.append('path',p); }
             const res = await fetcher(url, {
                 method, headers: { Authorization: 'Bearer ' + data.session.access_token },
                 body, cache: 'no-store', credentials: 'omit', redirect: 'error'
@@ -24,6 +24,7 @@ export function createMediaStorage(db, endpoint = MEDIA_ENDPOINT, fetcher = fetc
             if (!endpoint) return db.storage.from(bucket);
             return {
                 createSignedUrl(path) { return request('/sign','POST',bucket,path); },
+                createSignedUrls(paths) { return request('/sign-many','POST',bucket,paths); },
                 upload(path,file,options={}) {
                     if (options.upsert) return Promise.resolve({data:null,error:new Error('File replacement requires a new path.')});
                     return request('/upload','PUT',bucket,path,file);
