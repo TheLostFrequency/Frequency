@@ -94,3 +94,13 @@ test('full GET avoids extra R2 HEAD operation',async()=>{
  let gets=0;const r=await worker.fetch(new Request(u),{...env,MEDIA:{head:async()=>{throw Error('unexpected HEAD')},get:async()=>{gets++;return {body:new Uint8Array([1,2]),size:2,httpEtag:'"etag"'}}}});
  assert.equal(r.status,200);assert.equal(gets,1);assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[1,2]);
 });
+
+test('daily write guard refuses further uploads even when space remains',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');const {StorageBudget}=await import('./worker.mjs');
+ const db=new DatabaseSync(':memory:');
+ const sql={exec(query,...args){const rows=db.prepare(query).all(...args);return {toArray:()=>rows,one:()=>rows[0]};}};
+ const ledger=new StorageBudget({storage:{sql}},{INITIAL_BYTES:'100'});
+ sql.exec('INSERT INTO daily VALUES (?,?)',new Date().toISOString().slice(0,10),1000);
+ const out=await ledger.fetch(new Request('https://budget.internal',{method:'POST',body:'1'}));assert.equal(out.status,429);
+ const stats=await (await ledger.fetch(new Request('https://budget.internal'))).json();assert.equal(stats.used,100);assert.equal(stats.today,1000);db.close();
+});
