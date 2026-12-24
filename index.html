@@ -1,550 +1,72 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#050505">
-    <meta name="description" content="FREQUENCY — a private music vault for your collection, signals, and listening experience.">
-    <link rel="icon" href="assets/vinyl-64.png?v=71" type="image/png" sizes="64x64">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <link rel="manifest" href="manifest.webmanifest?v=71">
-    <link rel="preconnect" href="https://nmiodppvxqpzfrideduv.supabase.co" crossorigin>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <title>FREQUENCY — Find Your Frequency</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link rel="stylesheet" href="css/main.css?v=10">
-    <link rel="stylesheet" href="css/background.css?v=27">
-    <link rel="stylesheet" href="css/equalizer.css?v=3">
-    <link rel="stylesheet" href="css/eq-background.css?v=64">
-    <link rel="stylesheet" href="css/mobile.css">
-    <link rel="stylesheet" href="css/mobile-fix.css?v=4">
-    <link rel="stylesheet" href="css/pedestal-refine.css">
-    <link rel="stylesheet" href="css/collection-polish-3.css">
-    <link rel="stylesheet" href="css/song-selector-refine.css">
-    <link rel="stylesheet" href="css/player-polish.css">
-    <link rel="stylesheet" href="css/list-grid.css?v=2">
-    <link rel="stylesheet" href="css/nav-polish.css?v=1">
-
-    <link rel="stylesheet" href="css/transmission-picker.css?v=1">
-    <link rel="stylesheet" href="css/transmission-incoming.css?v=2">
-    <link rel="stylesheet" href="css/profile-background.css?v=3">
-    <link rel="stylesheet" href="css/upload-manager.css?v=1">
-    <link rel="stylesheet" href="css/vignette-removal.css?v=4">
-    <link rel="stylesheet" href="css/facility-enhancements.css?v=3">
-    <link rel="stylesheet" href="css/transmission-alert.css?v=1">
-    <link rel="stylesheet" href="css/transmission-room.css?v=3">
-<style id="immersion-stage-2">
-/* V39: clear legacy Collection decorations; retain player and selector DOM. */
-#room-collection .architectural-ring,
-#room-collection .pedestal,
-#room-collection .pedestal-shadow,
-#room-collection .art-glass,
-#room-collection .art-frame::before,
-#room-collection .art-frame::after,
-#room-collection .selector-spine,
-#room-collection .selector-head,
-#room-collection .selector-foot,
-#room-collection .song-wheel {display:none!important}
-#room-collection .song-selector {background:none!important;border:0!important;box-shadow:none!important;pointer-events:none!important}
-#room-collection .song-selector::before,
-#room-collection .song-selector::after {display:none!important}
-#room-collection .hero-art .art-frame,
-#room-collection .hero-art:hover .art-frame {padding:0!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important;filter:none!important}
-#room-collection .hero-art .art-frame img {border:0!important;box-shadow:none!important}
-</style>
-<style id="immersion-stage-3">
-/* V39 — suspended machined-metal album housing. Motion comes in a later stage. */
-#room-collection .hero-art {
-  top:50%!important;left:50%!important;width:min(90vw,520px)!important;
-  transform:translate(-50%,-54%)!important;
-}
-#room-collection .hero-art .art-frame,
-#room-collection .hero-art:hover .art-frame {
-  width:min(29vw,40vh,350px)!important;height:auto!important;aspect-ratio:1;
-  padding:clamp(8px,1vw,14px)!important;
-  background:linear-gradient(135deg,#77797b 0%,#303235 12%,#101113 36%,#25272a 67%,#08090a 88%,#55585b 100%)!important;
-  border:1px solid #626568!important;
-  box-shadow:0 26px 50px rgba(0,0,0,.68),0 0 25px rgba(178,25,30,.16),inset 0 1px 1px #a0a1a2,inset 0 -2px 3px #000!important;
-  clip-path:polygon(4% 0,96% 0,100% 4%,100% 96%,96% 100%,4% 100%,0 96%,0 4%);
-  overflow:visible!important;
-}
-#room-collection .hero-art .art-frame::before {
-  display:block!important;content:""!important;position:absolute;inset:4px!important;
-  border:1px solid rgba(190,193,196,.23)!important;
-  box-shadow:inset 0 0 5px #000!important;pointer-events:none;
-}
-#room-collection .hero-art .art-frame::after {
-  display:block!important;content:""!important;position:absolute;inset:0!important;
-  border:0!important;opacity:1!important;pointer-events:none;
-  background:linear-gradient(90deg,transparent,#a92329,transparent) center top / 38% 2px no-repeat,
-             linear-gradient(90deg,transparent,#a92329,transparent) center bottom / 38% 2px no-repeat!important;
-  box-shadow:none!important;
-}
-#room-collection .hero-art .art-frame img {
-  width:100%;height:100%;object-fit:cover;display:block;
-  border:1px solid #090909!important;box-shadow:none!important;
-}
-@media(max-width:768px) and (orientation:portrait) {
-  #room-collection .hero-art {top:43%!important;transform:translate(-50%,-50%)!important;}
-  #room-collection .hero-art .art-frame,
-  #room-collection .hero-art:hover .art-frame {width:min(66vw,32dvh,280px)!important;padding:9px!important;}
-}
-</style>
-<style id="immersion-stage-4">
-/* V39 — matching Collection playback console; retain all existing controls. */
-body:has(#room-collection.active-room) .player-dock {
-  background:linear-gradient(135deg,#303235 0%,#17191b 16%,#0b0c0e 52%,#202225 88%,#35373a 100%)!important;
-  border:1px solid #626568!important;
-  box-shadow:inset 0 1px 0 #8a8c8e,inset 0 -2px 4px #000,0 12px 35px #000,0 0 20px rgba(169,35,41,.12)!important;
-  border-radius:0!important;
-}
-body:has(#room-collection.active-room) .player-dock::before {
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,transparent,#a92329,transparent) center top / 38% 2px no-repeat,
-             linear-gradient(90deg,transparent,#a92329,transparent) center bottom / 38% 2px no-repeat;
-}
-body:has(#room-collection.active-room) .player-track-info img {
-  border:2px solid #56595c!important;box-shadow:0 0 0 1px #08090a!important;
-}
-body:has(#room-collection.active-room) #waveform-container {
-  background:linear-gradient(180deg,#08090a,#141517)!important;
-  border:1px solid #414347!important;box-shadow:inset 0 2px 8px #000!important;
-}
-body:has(#room-collection.active-room) .player-dock .transport-btn,
-body:has(#room-collection.active-room) .player-dock .play-btn,
-body:has(#room-collection.active-room) .player-dock .volume-btn {
-  background:linear-gradient(145deg,#393b3e,#101113 75%)!important;
-  border:1px solid #55585b!important;color:#e4e4e4!important;
-  box-shadow:inset 0 1px 0 #77797b,inset 0 -2px 3px #000!important;
-}
-body:has(#room-collection.active-room) .player-dock .play-btn {
-  border-color:#a92329!important;box-shadow:inset 0 1px 0 #77797b,0 0 12px rgba(169,35,41,.35)!important;
-}
-body:has(#room-collection.active-room) .player-dock .transport-btn.active,
-body:has(#room-collection.active-room) .player-dock .transport-btn:hover {
-  border-color:#a92329!important;color:#fff!important;
-}
-body:has(#room-collection.active-room) .player-dock .volume-slider {accent-color:#a92329;}
-@media(max-width:720px){
-  body:has(#room-collection.active-room) .player-dock {
-    border-left:0!important;border-right:0!important;
-  }
-}
-</style>
-<style id="immersion-stage-5">
-#room-collection .hero-art{top:39%!important;}
-#room-collection .song-selector{display:flex!important;position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:2%!important;transform:translateX(-50%)!important;width:min(76vw,850px)!important;height:clamp(76px,15vh,130px)!important;min-height:0!important;pointer-events:auto!important;touch-action:pan-x!important;perspective:none!important;z-index:8!important;}
-#room-collection .song-selector .song-wheel{display:flex!important;position:relative!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;width:100%!important;height:100%!important;padding:5px 8px!important;overflow-x:auto!important;overflow-y:hidden!important;transform:none!important;touch-action:pan-x!important;scrollbar-width:none;overscroll-behavior-x:contain;}
-#room-collection .song-wheel::-webkit-scrollbar{display:none;}
-#room-collection .song-wheel .song-item{flex:0 0 auto!important;width:clamp(58px,9vh,92px)!important;padding:4px!important;opacity:.7!important;transform:none!important;border:1px solid #55585b!important;background:linear-gradient(145deg,#303235,#101113)!important;text-align:center!important;min-width:0;}
-#room-collection .song-wheel .song-item.active{opacity:1!important;border-color:#b82d33!important;box-shadow:0 0 10px #a9232966!important;}
-#room-collection .song-wheel .song-item img{display:block;width:100%;aspect-ratio:1;object-fit:cover;}
-#room-collection .song-wheel .song-item strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:7px!important;margin-top:4px;letter-spacing:.04em!important;}
-@media(max-width:768px) and (orientation:portrait){
-#room-collection .hero-art{top:35%!important;}
-#room-collection .song-selector{width:94vw!important;bottom:2%!important;height:82px!important;}
-#room-collection .song-wheel .song-item{width:60px!important;}
-}
-</style>
-<style id="immersion-engine">
-#room-collection{--immersion-energy:0;}
-#room-collection #immersion-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;}
-#immersion-scene>img{position:absolute;left:50%;top:43%;width:min(92vw,1000px);height:95%;object-fit:cover;transform:translate(-50%,-50%) scale(1.08);filter:blur(26px) saturate(.85) brightness(.48);opacity:.65;mask-image:radial-gradient(ellipse,#000 18%,transparent 72%);}
-#room-collection .hero-art{top:46%!important;transform:translate(-50%,-50%)!important;width:min(90vw,720px)!important;}
-#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{width:min(58vw,63vh,620px)!important;height:auto!important;aspect-ratio:1;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;clip-path:none!important;overflow:visible!important;}
-#room-collection .hero-art .art-frame::before,#room-collection .hero-art .art-frame::after{display:none!important;}
-#room-collection .hero-art .art-frame img{border:0!important;mask-image:radial-gradient(ellipse at center,#000 43%,rgba(0,0,0,.95) 57%,transparent 76%);filter:drop-shadow(0 12px 20px #000);}
-#room-collection .hero-meta{margin-top:-5px!important;text-shadow:0 2px 10px #000,0 0 8px #000;}
-#room-collection .song-selector{display:none!important;}
-#immersion-scene .immersion-ring{position:absolute;left:50%;top:40%;width:min(65vw,70vh,680px);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid rgba(230,38,43,.75);border-radius:50%;box-shadow:0 0 18px #b51d26,inset 0 0 22px #8f1717;opacity:calc(.55 + var(--immersion-energy)*.4);}
-#immersion-scene .immersion-wave{position:absolute;top:23%;height:45%;width:19%;display:flex;align-items:flex-end;justify-content:center;gap:3px;opacity:.85;}
-#immersion-scene .immersion-wave.left{left:7%;}
-#immersion-scene .immersion-wave.right{right:7%;flex-direction:row-reverse;}
-#immersion-scene .immersion-wave i{flex:1;max-width:4px;height:100%;transform:scaleY(.035);transform-origin:bottom;background:linear-gradient(0deg,#6b1015,#f42b35);box-shadow:0 0 6px #c3222b;transition:transform .065s linear;}
-#immersion-scene .immersion-mist{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 80%,rgba(158,25,30,.22),transparent 48%),linear-gradient(0deg,rgba(0,0,0,.8),transparent 30%);opacity:calc(.6 + var(--immersion-energy)*.4);}
-@media(max-width:768px) and (orientation:portrait){
-#room-collection .hero-art{top:44%!important;}
-#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{width:min(96vw,49dvh)!important;}
-#immersion-scene>img{width:130vw;height:78%;top:43%;}
-#immersion-scene .immersion-ring{width:91vw;top:39%;}
-#immersion-scene .immersion-wave{width:13%;gap:1px;height:33%;top:29%;}
-#immersion-scene .immersion-wave.left{left:1%;}#immersion-scene .immersion-wave.right{right:1%;}
-}
-</style>
-<style id="immersion-haze-fix">
-#room-collection #immersion-scene>img{
-mask-image:radial-gradient(ellipse closest-side at center,#000 0%,rgba(0,0,0,.75) 35%,transparent 95%)!important;
--webkit-mask-image:radial-gradient(ellipse closest-side at center,#000 0%,rgba(0,0,0,.75) 35%,transparent 95%)!important;
-}
-#room-collection #immersion-scene .immersion-wave{background:transparent!important;box-shadow:none!important;}
-</style>
-<style id="immersion-haze-removal">
-#room-collection #immersion-scene>img,#room-collection #immersion-scene .immersion-mist{display:none!important;}
-#room-collection #immersion-scene .immersion-wave{opacity:1!important;background:none!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;}
-</style>
-<style id="transparent-collection-player">
-body:has(#room-collection.active-room) .player-dock{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;display:flex!important;justify-content:center!important;align-items:center!important;padding:8px 16px 12px!important;height:108px!important;min-height:108px!important;}
-body:has(#room-collection.active-room) .player-dock::before,body:has(#room-collection.active-room) .player-dock::after{display:none!important;}
-body:has(#room-collection.active-room) .player-track-info{display:none!important;}
-body:has(#room-collection.active-room) .player-center{width:min(520px,90vw)!important;max-width:none!important;display:flex!important;flex-direction:column!important;gap:12px!important;}
-body:has(#room-collection.active-room) #waveform-container{height:16px!important;min-height:16px!important;background:linear-gradient(#777,#777) center/100% 2px no-repeat!important;border:0!important;box-shadow:none!important;overflow:visible!important;}
-body:has(#room-collection.active-room) #waveform-container::before,body:has(#room-collection.active-room) #waveform-container::after,body:has(#room-collection.active-room) #waveform-canvas{opacity:0!important;}
-body:has(#room-collection.active-room) #wave-progress{top:7px!important;bottom:auto!important;height:2px!important;width:0!important;border:0!important;background:none!important;box-shadow:none!important;}
-body:has(#room-collection.active-room) #wave-progress::after{content:"";position:absolute;right:0;top:-1px;width:80px;height:4px;background:linear-gradient(90deg,transparent,#ff3038);box-shadow:0 0 9px #e52229;}
-body:has(#room-collection.active-room) .transport{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;width:100%!important;}
-body:has(#room-collection.active-room) .transport-btn{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;width:44px!important;height:44px!important;font-size:0!important;}
-body:has(#room-collection.active-room) .transport-btn svg{width:25px;height:25px;fill:currentColor;}
-body:has(#room-collection.active-room) .transport-btn.active{color:#ff343c!important;}
-body:has(#room-collection.active-room) .play-btn{width:64px!important;height:64px!important;min-width:64px!important;border-radius:50%!important;background:transparent!important;border:2px solid #ff343c!important;box-shadow:0 0 14px #d91b24,inset 0 0 12px #a71820!important;color:white!important;font-size:27px!important;}
-body:has(#room-collection.active-room) #play-icon{font-family:Arial,sans-serif!important;color:white!important;}
-body:has(#room-collection.active-room) .player-status{position:absolute!important;right:16px!important;bottom:12px!important;background:none!important;}
-body:has(#room-collection.active-room) #shuffle-btn{order:-2;}
-body:has(#room-collection.active-room) #current-time{order:-3;}
-body:has(#room-collection.active-room) #current-time,body:has(#room-collection.active-room) #total-time{font-size:10px!important;}
-@media(max-width:720px){body:has(#room-collection.active-room) .player-dock{height:92px!important;min-height:92px!important;padding:3px 14px 6px!important;}body:has(#room-collection.active-room) .player-center{gap:5px!important;}body:has(#room-collection.active-room) .play-btn{width:52px!important;height:52px!important;min-width:52px!important;}body:has(#room-collection.active-room) .transport{gap:4px!important;}body:has(#room-collection.active-room) .player-status{display:none!important;}}
-</style>
-<style id="repeat-player-balance">@media(max-width:720px){body:has(#room-collection.active-room) .transport-btn{min-width:0!important;width:34px!important;flex-shrink:1!important;}body:has(#room-collection.active-room) .transport{gap:2px!important;}}</style>
-<style id="levitation-v36">
-#room-collection #immersion-scene .immersion-ring{display:none!important;}
-#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{position:relative!important;width:min(36vw,48vh,460px)!important;overflow:visible!important;isolation:isolate;}
-#room-collection .hero-art .art-frame img{mask-image:none!important;-webkit-mask-image:none!important;filter:none!important;object-fit:contain!important;box-shadow:0 0 0 2px #d82b32,0 0 18px #b41b25!important;}
-#room-collection .hero-art .art-frame .levitation-beam{position:absolute;width:3px;height:clamp(25px,8vh,100px);background:#ff4b50;box-shadow:0 0 7px #ff202a,0 0 18px #ed1824;opacity:calc(.7 + var(--immersion-energy)*.3);pointer-events:none;z-index:-1;}
-#room-collection .levitation-beam::after{content:"";position:absolute;left:50%;width:26px;height:13px;transform:translateX(-50%);background:linear-gradient(145deg,#56595d,#151619 50%,#303236);border:1px solid #777;clip-path:polygon(15% 0,85% 0,100% 35%,100% 100%,0 100%,0 35%);}
-#room-collection .levitation-beam.top{bottom:100%;}
-#room-collection .levitation-beam.bottom{top:100%;}
-#room-collection .levitation-beam.left{left:5%;}
-#room-collection .levitation-beam.right{right:5%;}
-#room-collection .levitation-beam.top::after{bottom:0;}
-#room-collection .levitation-beam.bottom::after{top:0;}
-#room-collection .hero-meta{position:relative;z-index:2;margin-top:clamp(24px,7vh,85px)!important;}
-@media(max-width:768px) and (orientation:portrait){#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{width:min(72vw,35dvh)!important;}#room-collection .hero-art .art-frame .levitation-beam{height:5dvh;}#room-collection .hero-meta{margin-top:5dvh!important;}}
-</style>
-<style id="mobile-transport-spacing">
-@media(max-width:720px){
-body:has(#room-collection.active-room) .player-dock .transport{width:min(280px,85vw)!important;max-width:280px!important;margin-inline:auto!important;justify-content:center!important;gap:12px!important;}
-body:has(#room-collection.active-room) .player-dock .transport .transport-btn{flex:0 0 36px!important;width:36px!important;min-width:36px!important;}
-body:has(#room-collection.active-room) .player-dock .transport .play-btn{flex:0 0 52px!important;}
-}
-</style>
-<style id="levitation-rectangle">
-#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{aspect-ratio:16/10!important;width:min(44vw,72vh,600px)!important;background:#101113!important;}
-#room-collection .hero-art .art-frame img{width:100%!important;height:100%!important;object-fit:contain!important;}
-@media(max-width:768px) and (orientation:portrait){#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{width:min(86vw,55dvh)!important;}}
-</style>
-<style id="crown-header">
-.facility-header{isolation:isolate;background:transparent!important;border:0!important;box-shadow:none!important;}
-.facility-header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#29292c,#141416 35%,#09090a 85%,#49494c);clip-path:polygon(0 12%,38% 12%,41% 0,59% 0,62% 12%,100% 12%,100% 80%,62% 80%,59% 100%,41% 100%,38% 80%,0 80%);}
-.facility-header::after{content:"";position:absolute;inset:1px 0 2px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#1c1c1e,#0b0b0c);clip-path:polygon(0 13%,38% 13%,41% 1%,59% 1%,62% 13%,100% 13%,100% 79%,62% 79%,59% 98%,41% 98%,38% 79%,0 79%);}
-.facility-header .brand-mark{position:absolute!important;left:50%!important;top:0!important;transform:translateX(-50%)!important;width:18%!important;min-width:0!important;height:100%!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:0!important;padding:0!important;z-index:2;border-top:1px solid #a92a32!important;border-bottom:1px solid #85252b!important;background:radial-gradient(ellipse at bottom,rgba(170,20,30,.16),transparent 65%)!important;}
-.facility-header .brand-mark img{display:block!important;width:54px!important;height:48px!important;object-fit:contain!important;}
-.facility-header .brand-mark .brand-version{display:block!important;font-size:9px!important;line-height:12px!important;color:#ed343e!important;letter-spacing:.12em!important;padding:0!important;}
-.facility-header .facility-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr)) 24% repeat(3,minmax(0,1fr));position:absolute!important;inset:0 1.5%!important;width:auto!important;height:92%!important;gap:0!important;align-items:center!important;pointer-events:none;}
-.facility-header .facility-nav .nav-tab{pointer-events:auto;min-width:0!important;width:100%!important;height:70%!important;padding:0 2px!important;font-size:clamp(8px, .85vw, 14px)!important;letter-spacing:.09em!important;white-space:nowrap;}
-.facility-header .nav-tab[data-tab="transmission"]{grid-column:5;}
-.facility-header .nav-tab[data-tab="profile"]{grid-column:6;}
-.facility-header .facility-nav .nav-tab.active::after{bottom:5px!important;left:12%!important;right:12%!important;background:#ff343e!important;box-shadow:0 0 9px #e52c35!important;}
-.facility-header .upload-button{display:block!important;position:absolute!important;right:1.5%!important;width:12.3%!important;min-width:0!important;top:0!important;height:92%!important;text-align:center!important;padding:0!important;font-size:clamp(8px,.85vw,14px)!important;letter-spacing:.09em!important;}
-@media(max-width:900px){
-.facility-header .brand-mark{top:0!important;height:44px!important;width:30%!important;}
-.facility-header .brand-mark img{width:35px!important;height:29px!important;}
-.facility-header .brand-mark .brand-version{font-size:8px!important;line-height:10px!important;}
-.facility-header .facility-nav{inset:auto 4px 0!important;height:44px!important;grid-template-columns:repeat(5,minmax(0,1fr));}
-.facility-header .nav-tab[data-tab="transmission"],.facility-header .nav-tab[data-tab="profile"]{grid-column:auto;}
-.facility-header .facility-nav .nav-tab{font-size:clamp(7px,1.9vw,11px)!important;letter-spacing:0!important;}
-.facility-header .upload-button{top:0!important;height:44px!important;width:auto!important;right:12px!important;font-size:10px!important;}
-.facility-header::before,.facility-header::after{clip-path:polygon(0 12%,31% 12%,35% 0,65% 0,69% 12%,100% 12%,100% 100%,0 100%);}
-}
-</style>
-<style id="mobile-art-fit">
-@media(max-width:768px) and (orientation:portrait){
-#room-collection .hero-art .art-frame,#room-collection .hero-art:hover .art-frame{aspect-ratio:auto!important;width:fit-content!important;max-width:86vw!important;height:auto!important;background:transparent!important;}
-#room-collection .hero-art .art-frame img{display:block!important;width:auto!important;height:auto!important;max-width:86vw!important;max-height:35dvh!important;object-fit:contain!important;}
-}
-</style>
-<style id="crown-refinement">
-@media(min-width:901px){
-.facility-header::before{clip-path:polygon(0 0,38% 0,41% 0,59% 0,62% 0,100% 0,100% 100%,62% 100%,59% 100%,41% 100%,38% 100%,0 100%);}
-.facility-header::after{inset:1px 0;clip-path:none;background:linear-gradient(180deg,#222225,#101012);}
-.facility-header .brand-mark{width:24%!important;border-top:0!important;border-bottom:0!important;background:transparent!important;}
-.facility-header .brand-mark::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#5b3336,#242427 10%,#171719 80%,#7a3035);clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);}
-.facility-header .brand-mark img{width:100px!important;height:62px!important;max-width:none!important;max-height:none!important;flex:none!important;object-fit:contain!important;}
-.facility-header .brand-mark .brand-version{font-size:8px!important;line-height:10px!important;}
-}
-@media(max-width:900px){.facility-header .brand-mark img{width:60px!important;height:34px!important;max-width:none!important;max-height:none!important;}}
-</style>
-<style id="crown-silhouette">
-@media(min-width:901px){
-body .facility-header{background:transparent!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;overflow:visible!important;}
-.facility-header::before{clip-path:polygon(0 12%,38% 12%,41% 0,59% 0,62% 12%,100% 12%,100% 80%,62% 80%,59% 100%,41% 100%,38% 80%,0 80%);}
-.facility-header::after{inset:1px 0 2px;clip-path:polygon(0 13%,38% 13%,41% 1%,59% 1%,62% 13%,100% 13%,100% 79%,62% 79%,59% 98%,41% 98%,38% 79%,0 79%);}
-.facility-header .brand-mark{width:18%!important;border-top:1px solid #a92a32!important;border-bottom:1px solid #85252b!important;background:radial-gradient(ellipse at bottom,rgba(170,20,30,.16),transparent 65%)!important;}
-.facility-header .brand-mark::before{display:none!important;}
-}
-</style>
-<style id="crown-background-fix">
-@media(min-width:901px){
-html body:has(.room.active-room) .facility-header{background:transparent!important;background-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;}
-html body:has(.room.active-room) .facility-header::before{background:linear-gradient(180deg,#29292c,#141416 35%,#09090a 85%,#49494c)!important;}
-}
-</style>
-<style id="crown-room-extension">
-@media(min-width:901px){
-html body:has(.room.active-room) .facility-header{background:transparent!important;}
-html body:has(.room.active-room) .facility-bg{top:-76px!important;background-size:cover!important;background-position:center center!important;}
-html body:has(.room.active-room) .facility-header::before{clip-path:polygon(0 0,38% 0,41% 0,59% 0,62% 0,100% 0,100% 80%,62% 80%,59% 100%,41% 100%,38% 80%,0 80%);}
-html body:has(.room.active-room) .facility-header::after{clip-path:polygon(0 0,100% 0,100% 79%,62% 79%,59% 98%,41% 98%,38% 79%,0 79%);}
-}
-</style>
-<style id="index-ui">
-#room-list.room-panel{padding:clamp(12px,3vh,36px) 5vw!important;box-sizing:border-box;}
-#room-list .list-room-card{width:min(1400px,90vw)!important;height: min(76vh,760px);max-height:100%!important;display:flex;flex-direction:column;box-sizing:border-box;padding:20px!important;background:rgba(12,13,15,.88)!important;}
-#room-list .panel-heading{flex:none;margin-bottom:12px!important;padding-bottom:10px!important;}
-#room-list .index-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:18px;flex:1;min-height:0;}
-#room-list .index-library{display:flex;flex-direction:column;min-height:0;min-width:0;gap:10px;}
-#index-search{width:100%;box-sizing:border-box;background:#151619;border:1px solid #49494d;color:#eee;padding:12px;font-size:12px;outline:none;}
-#index-search:focus{border-color:#b9343b;}
-#room-list #list-container{display:flex!important;flex-direction:column;gap:5px!important;flex:1;min-height:0;max-height:none!important;overflow:auto!important;padding:0 4px 0 0!important;}
-#room-list #list-container .list-row{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto!important;grid-template-rows:auto!important;align-items:center;gap:12px!important;flex:none;padding:6px 12px!important;min-height:56px;transform:none!important;text-align:left;background:#202124!important;box-shadow:none!important;border:1px solid #393a3d!important;}
-#room-list #list-container .list-row::before,#room-list #list-container .list-row::after{display:none!important;}
-#room-list #list-container .list-row img{width:44px!important;height:44px!important;aspect-ratio:1;object-fit:cover!important;margin:0!important;}
-#room-list #list-container .list-row div{min-width:0;padding:0!important;}
-#room-list #list-container .list-row strong,#room-list #list-container .list-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px!important;}
-#room-list #list-container .list-row small{font-size:9px!important;color:#aaa;}
-#room-list #list-container .list-row em{font-size:8px!important;color:#ed454d;padding:0!important;}
-#room-list #list-container .list-row.index-selected{border-color:#d13740!important;background:#361b20!important;}
-#room-list #list-container .list-row.current{border-left:3px solid #ef343e!important;}
-#index-preview-toggle{min-width:0;min-height:0;overflow:auto;background:#151619;border:1px solid #48484c;padding:14px;box-sizing:border-box;}
-#index-preview-toggle summary{font-size:10px;color:#aaa;cursor:pointer;}
-#index-preview{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:14px 0;}
-#index-preview .index-cover{width:min(100%,32vh,320px);aspect-ratio:1;object-fit:contain;background:#09090a;border:1px solid #555;}
-#index-preview .index-details{max-width:100%;overflow-wrap:anywhere;}
-#index-preview h3{font-size:15px;margin:8px 0;}
-#index-preview p,#index-preview small{font-size:11px;color:#aaa;}
-#index-play{background:#32191d;border:1px solid #d23841;color:#fff;padding:12px 18px;cursor:pointer;font-size:11px;}
-@media(max-width:900px){#room-list.room-panel{padding:8px!important;}#room-list .list-room-card{width:100%!important;height:100%!important;padding:10px!important;}#room-list .index-layout{display:flex;flex-direction:column;gap:8px;}#room-list .index-library{flex:1;}#index-preview-toggle{flex:none;max-height:35%;padding:8px;}#index-preview{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0;}#index-preview .index-cover{width:64px;}#index-preview .index-details{flex:1;min-width:0;}#index-preview h3{font-size:11px;}#index-play{padding:8px;}#room-list #list-container .list-row{min-height:48px;grid-template-columns:36px minmax(0,1fr) auto!important;}#room-list #list-container .list-row img{width:36px!important;height:36px!important;}}
-</style>
-<style id="index-mobile-fit">
-@media(max-width:900px){
-#room-list.room-panel{padding:8px 8px max(16px,env(safe-area-inset-bottom))!important;overflow:hidden!important;}
-#room-list .list-room-card{height:calc(100% - 24px)!important;max-height:calc(100% - 24px)!important;min-height:0!important;padding:8px!important;}
-#room-list .panel-heading{margin-bottom:6px!important;padding-bottom:6px!important;}
-#room-list .index-layout{min-height:0!important;gap:6px!important;}
-#room-list .index-library{flex:1 1 0!important;min-height:0!important;gap:5px!important;}
-#index-search{padding:8px!important;}
-#index-preview-toggle{max-height:none!important;flex:0 0 auto!important;padding:6px!important;overflow:visible!important;}
-#index-preview{display:grid;grid-template-columns:48px minmax(0,1fr);gap:5px!important;padding:5px 0 0!important;text-align:left;}
-#index-preview .index-cover{width:48px!important;}
-#index-preview .index-details{min-width:0;}
-#index-preview h3{margin:3px 0!important;font-size:10px!important;}
-#index-preview p,#index-preview small{margin:2px 0!important;font-size:9px!important;}
-#index-play{grid-column:1/-1;width:100%;min-height:36px;padding:6px!important;}
-}
-</style>
-<style id="mobile-nav-spacing">
-@media(max-width:900px){
-.facility-header .facility-nav{display:flex!important;justify-content:space-between!important;gap:6px!important;inset:auto 8px 0!important;}
-.facility-header .facility-nav .nav-tab{flex:0 1 auto!important;width:auto!important;padding:0 2px!important;font-size:clamp(7px,1.85vw,11px)!important;letter-spacing:0!important;}
-}
-</style>
-<style id="calibration-v56">
-#room-equalizer.active-room{container-type:size;overflow:hidden!important;padding:0!important;background-size:100% 100%!important}
-#room-equalizer:after{display:none!important}
-#room-equalizer .eq-room-card{position:absolute!important;left:50%!important;top:55.2%!important;width:55%!important;height:34%!important;margin:0!important;transform:translate(-50%,-50%)!important;display:grid!important;grid-template-rows:16% minmax(0,1fr) 20%;gap:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#eee}
-#room-equalizer .calibration-title{text-align:center;font-size:clamp(9px,2.1cqh,24px);letter-spacing:.36em;line-height:1.2;border-bottom:1px solid #a5252c;text-shadow:0 0 8px #b6232b;font-family:Georgia,serif}
-#room-equalizer .eq-fader-deck{display:grid!important;grid-template-columns:8% minmax(0,1fr);height:100%!important;min-height:0!important;margin:0!important;padding:3px 0!important;background:transparent!important;border:0!important;box-shadow:none!important}
-#room-equalizer .eq-fader-deck:before{display:none}
-#room-equalizer .eq-scale{position:static!important;display:flex!important;justify-content:space-between;padding:4px 0 17px;color:#ddd;font-size:clamp(7px,1.35cqh,14px)}
-#room-equalizer .eq-bands{height:100%!important;min-height:0!important;padding:0!important;gap:0!important;grid-template-columns:repeat(9,minmax(0,1fr));background:repeating-linear-gradient(to bottom,#ffffff19 0 1px,transparent 1px 25%);background-size:100% calc(100% - 17px);background-repeat:no-repeat}
-#room-equalizer .eq-bands label{height:100%!important;min-width:0;display:flex!important;justify-content:flex-end;padding:0!important}
-#room-equalizer .eq-bands label:before{top:4px!important;bottom:19px!important;width:6px!important;border-radius:5px;background:linear-gradient(to top,#ff2635 0 var(--gain,50%),#121214 var(--gain,50%) 100%)!important;box-shadow:0 0 7px #a81a25!important}
-#room-equalizer .eq-bands label:after,#room-equalizer .eq-band-value,#room-equalizer .eq-bands small{display:none!important}
-#room-equalizer .eq-bands label>span{font-size:clamp(7px,1.4cqh,15px)!important;margin:0!important;line-height:15px;color:#eee!important}
-#room-equalizer .eq-bands input{appearance:none!important;-webkit-appearance:none!important;writing-mode:vertical-lr;direction:rtl;position:absolute!important;top:0!important;bottom:15px!important;height:calc(100% - 15px)!important;width:100%!important;max-width:100%!important;background:transparent!important;touch-action:none;cursor:ns-resize}
-#room-equalizer .eq-bands input::-webkit-slider-runnable-track{width:100%;background:transparent;box-shadow:none;border:0}
-#room-equalizer .eq-bands input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:100%;height:12px;max-width:42px;border:0;border-radius:0;clip-path:polygon(0 50%,15% 8%,85% 8%,100% 50%,85% 92%,15% 92%);background:linear-gradient(#37373b 0 33%,#ff343e 34% 66%,#252529 67%);box-shadow:none}
-#room-equalizer .eq-bands input::-moz-range-track{background:transparent;border:0}
-#room-equalizer .eq-bands input::-moz-range-thumb{width:26px;height:10px;border:0;border-radius:0;clip-path:polygon(0 50%,15% 8%,85% 8%,100% 50%,85% 92%,15% 92%);background:linear-gradient(#37373b 0 33%,#ff343e 34% 66%,#252529 67%)}
-#room-equalizer .calibration-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid #6c2529;min-height:0}
-#room-equalizer .calibration-footer select,#room-equalizer .calibration-footer button{min-width:0;max-width:48%;height:90%;padding:0 5px;color:#eee;background:#151416;border:1px solid #5d3034;border-radius:0;font-size:clamp(8px,1.4cqh,15px);cursor:pointer}
-#room-equalizer #eq-status{display:none}
-@media(max-width:900px) and (orientation:portrait){#room-equalizer .eq-room-card{top:47.8%!important;width:70%!important;height:18%!important}#room-equalizer .calibration-title{font-size:clamp(9px,1.6cqh,15px)}#room-equalizer .eq-bands input::-webkit-slider-thumb{height:9px}#room-equalizer .eq-scale{font-size:8px}#room-equalizer .eq-bands label>span{font-size:8px!important}#room-equalizer .calibration-footer select,#room-equalizer .calibration-footer button{font-size:9px}}
-</style>
-<style id="calibration-v58">
-html body,html body *{font-family:'Ethnocentric Rg',Arial,Helvetica,sans-serif!important;font-weight:400!important}
-#room-equalizer .calibration-title{font-family:'Ethnocentric Rg',Arial,sans-serif!important;font-weight:400!important;letter-spacing:.12em}
-@media(max-width:900px) and (orientation:portrait){
-#room-equalizer .eq-room-card{top:51%!important;width:84%!important;height:40%!important;grid-template-rows:13% minmax(0,1fr) 17%!important}
-#room-equalizer .eq-fader-deck{grid-template-columns:9% minmax(0,1fr)!important}
-#room-equalizer .calibration-title{font-size:clamp(12px,2.2cqh,19px)!important}
-#room-equalizer .eq-bands input::-webkit-slider-thumb{height:14px!important}
-#room-equalizer .eq-bands label>span{font-size:clamp(8px,2.1vw,11px)!important}
-#room-equalizer .eq-scale{font-size:9px!important}
-#room-equalizer .calibration-footer select,#room-equalizer .calibration-footer button{font-size:10px!important;min-height:32px}
-}
-</style>
-<style id="calibration-v59">
-@media(max-width:900px) and (orientation:portrait){
-#room-equalizer .eq-room-card{top:46.5%!important;width:70%!important;height:43%!important;grid-template-rows:11% minmax(0,1fr) 13%!important;box-sizing:border-box!important}
-#room-equalizer .calibration-title{display:flex;align-items:center;justify-content:center;font-size:clamp(12px,4vw,18px)!important;letter-spacing:.06em!important;text-shadow:none!important}
-#room-equalizer .eq-fader-deck{grid-template-columns:9% minmax(0,1fr)!important;min-width:0!important}
-#room-equalizer .eq-bands{min-width:0!important;width:100%!important}
-#room-equalizer .eq-bands input::-webkit-slider-thumb{width:90%!important;height:13px!important;background:linear-gradient(#85858a 0 12%,#252529 13% 34%,#ff343e 35% 65%,#252529 66% 87%,#77777c 88%)!important}
-#room-equalizer .calibration-footer{gap:8px!important}
-#room-equalizer .calibration-footer select,#room-equalizer .calibration-footer button{height:72%!important;min-height:28px!important;max-height:38px!important;font-size:clamp(8px,2.2vw,10px)!important;border:1px solid #8c343b!important;background:linear-gradient(#29282a,#101012)!important;clip-path:polygon(5% 0,95% 0,100% 20%,100% 80%,95% 100%,5% 100%,0 80%,0 20%);color-scheme:dark}
-#room-equalizer .calibration-footer select{max-width:65%!important;width:62%!important}
-}
-</style>
-<style id="calibration-v60">
-@media(max-width:900px) and (orientation:portrait){
-#room-equalizer.active-room{background-size:cover!important;background-position:center center!important}
-#room-equalizer .eq-room-card{--art-h:max(100cqh,177.7778cqw);--art-w:max(100cqw,56.25cqh);top:calc(50% - var(--art-h)*.022)!important;width:min(76cqw,calc(var(--art-w)*.70))!important;height:calc(var(--art-h)*.168)!important;grid-template-rows:13% minmax(0,1fr) 19%!important}
-#room-equalizer .calibration-title{font-size:clamp(10px,3.4vw,15px)!important}
-#room-equalizer .eq-bands label>span{font-size:clamp(7px,1.9vw,10px)!important}
-#room-equalizer .eq-scale{font-size:8px!important}
-#room-equalizer .calibration-footer select,#room-equalizer .calibration-footer button{min-height:24px!important;max-height:32px!important;font-size:clamp(7px,2vw,10px)!important}
-}
-</style>
-<style id="calibration-v61">
-@media(max-width:900px) and (orientation:portrait){
-#room-equalizer .calibration-footer{box-sizing:border-box!important;padding-inline:6%!important}
-}
-</style>
-    <link rel="stylesheet" href="css/share-card.css?v=2">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<meta name="description" content="Frequency is temporarily offline. Countdown to the expected service restoration.">
+<link rel="icon" href="assets/vinyl-64.png?v=71" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=71">
+<title>FREQUENCY — Signal Offline</title>
 <style>
-@media (max-width:900px) and (pointer:coarse), (max-height:500px) and (pointer:coarse) {
-    #room-list #index-preview-toggle { display:none!important }
-}
+:root{color-scheme:dark;--red:#e1393c;--ink:#050505;--silver:#eeeae8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 48%,#24090b 0%,#100708 27%,#050505 63%,#030303 100%);color:var(--silver);font-family:Arial,Helvetica,sans-serif;letter-spacing:.03em}
+header{padding:calc(18px + env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 12px max(22px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+header img{width:27px;height:27px;object-fit:contain}
+.version{font:700 10px/1 Arial,sans-serif;color:var(--red);letter-spacing:.19em}
+main{position:relative;isolation:isolate;display:grid;place-items:center;align-content:center;padding:32px max(20px,env(safe-area-inset-right)) 48px max(20px,env(safe-area-inset-left));min-width:0;text-align:center}
+.panel{width:min(100%,620px);position:relative;padding:32px 0 30px}
+.panel:before,.panel:after{position:absolute;content:"";width:48px;height:48px;border-color:#6d2224;border-style:solid;pointer-events:none}
+.panel:before{top:0;left:0;border-width:1px 0 0 1px}.panel:after{right:0;bottom:0;border-width:0 1px 1px 0}
+.emblem{width:clamp(92px,25vw,142px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 24px #aa1c2438);margin:0 auto 24px;display:block}
+h1{font-size:clamp(22px,5.7vw,36px);font-weight:800;letter-spacing:.13em;line-height:1.2;margin:0;text-transform:uppercase}
+.rule{width:64px;height:1px;margin:20px auto 28px;background:var(--red);box-shadow:0 0 12px #e1393c99}
+.timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,2vw,14px);margin:0 auto;width:min(100%,540px)}
+.unit{border:1px solid #422527;background:linear-gradient(145deg,#1a1010,#090707);padding:clamp(12px,3.4vw,26px) 2px 14px;box-shadow:inset 0 1px #ffffff0b}
+.number{display:block;font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(27px,9vw,60px);letter-spacing:-.045em;line-height:1.05;color:#ff5054;text-shadow:0 0 22px #a82c2c42}
+.label{display:block;font-size:clamp(8px,2.4vw,11px);letter-spacing:.13em;color:#b6a6a7;font-weight:700;margin-top:12px}
+.date{font-size:11px;letter-spacing:.12em;line-height:1.7;color:#a59b9c;margin:24px 0 0;text-transform:uppercase}
+footer{padding:12px 16px calc(20px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:.18em;color:#807577}
+@media(max-width:360px){main{padding-inline:14px}.label{letter-spacing:.06em}.panel{padding-top:25px}.emblem{margin-bottom:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
-<style>
-#room-transition.lights-out {
-    visibility:visible; transform:none; background:black; pointer-events:auto;
-    backdrop-filter:none; -webkit-backdrop-filter:none;
-}
-#room-afterglow, #room-falloff {
-    position:fixed; inset:0; pointer-events:none; z-index:99997;
-}
-#room-afterglow { opacity:0; mix-blend-mode:multiply; background:#ff1823 }
-#room-falloff {
-    z-index:99998; transform:translateY(-100%);
-    background:linear-gradient(to bottom, black 0%, rgba(0,0,0,.84) 38%, transparent 100%);
-}
-</style>
-    <link rel="stylesheet" href="css/overseer.css?v=1">
 </head>
 <body>
-    <div class="facility-bg" aria-hidden="true"><div class="facility-light facility-light-a"></div><div class="facility-light facility-light-b"></div><div class="facility-column column-left"></div><div class="facility-column column-right"></div><div class="facility-floor"></div><div class="facility-grid"></div></div>
-    <div id="toast" class="toast" role="status"></div>
-    <div id="transmission-alert" class="transmission-alert" hidden>
-        <div class="transmission-alert-card">
-            <span class="micro-label">INCOMING // PRIVATE SIGNAL</span>
-            <div class="transmission-alert-line"></div>
-            <h2>TRANSMISSION DETECTED</h2>
-            <p id="transmission-alert-from">FROM @UNKNOWN</p>
-            <img id="tx-alert-art" src="assets/logo.png?v=62" alt="">
-            <strong id="transmission-alert-title">UNTITLED SIGNAL</strong>
-            <small id="transmission-alert-artist">UNKNOWN ARTIST</small>
-            <p id="tx-note" dir="auto"></p>
-            <div class="transmission-alert-actions">
-                <button id="transmission-alert-play" class="room-action" type="button">PLAY</button>
-                <button id="transmission-alert-accept" class="room-action" type="button">ACCEPT SIGNAL</button>
-                <button id="transmission-alert-decline" class="room-action" type="button">DECLINE</button>
-            </div>
-            <button id="transmission-alert-dismiss" class="transmission-alert-dismiss" type="button">DISMISS</button>
-        </div>
-    </div><div id="room-afterglow" aria-hidden="true"></div>
-    <div id="room-falloff" aria-hidden="true"></div>
-    <div id="room-transition" aria-hidden="true"></div>
-    <header class="facility-header">
-        <button class="brand-mark" id="brand-button" aria-label="Return to Experience"><img src="assets/logo.png?v=62" alt="Frequency"><span class="brand-version">V66</span></button>
-        <nav class="facility-nav" aria-label="Frequency rooms"><button data-tab="collection" class="nav-tab active">EXPERIENCE</button><button data-tab="list" class="nav-tab">INDEX</button><button data-tab="equalizer" class="nav-tab">CALIBRATION</button><button data-tab="transmission" class="nav-tab">TRANSMISSION</button><button data-tab="profile" class="nav-tab">CHAMBERS</button></nav>
-        <button id="upload-button" class="upload-button">+ UPLOAD</button>
-    </header>
-    <main class="facility-main">
-        <section id="room-collection" class="room active-room">
-          <button id="open-share" type="button" hidden aria-haspopup="dialog" aria-label="Share song card">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg>
-            <span>SHARE</span>
-          </button>
-          <div class="room-label"><span>01</span> THE EXPERIENCE</div><div class="collection-stage"><div id="immersion-scene" aria-hidden="true"><img src="assets/logo.png" alt=""><div class="immersion-ring"></div><div class="immersion-wave left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="immersion-wave right"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="immersion-mist"></div></div><div class="architectural-ring ring-one"></div><div class="architectural-ring ring-two"></div><div class="hero-art"><div class="art-frame"><img id="current-album-art" src="assets/logo.png" alt="Current album art"><div class="art-glass"></div><i class="levitation-beam top left" aria-hidden="true"></i><i class="levitation-beam top right" aria-hidden="true"></i><i class="levitation-beam bottom left" aria-hidden="true"></i><i class="levitation-beam bottom right" aria-hidden="true"></i></div><div class="hero-meta"><span class="micro-label">NOW PLAYING</span><h1 id="hero-title">VAULT EMPTY</h1><p id="hero-artist">NO SIGNAL</p></div></div><div id="song-selector" class="song-selector"><div class="selector-spine"></div><div class="selector-head"><span>SELECT SIGNAL</span><i></i></div><div id="song-wheel" class="song-wheel"></div><div class="selector-foot"><span>SWIPE / SCROLL</span><i></i></div></div></div></section>
-        <section id="room-list" class="room room-panel"><div class="room-label"><span>02</span> ARCHIVE INDEX</div><div class="room-card list-room-card"><div class="panel-heading"><div><span class="micro-label">PRIVATE VAULT</span><h2>THE INDEX</h2></div><span id="list-count">0 SIGNALS</span></div><div class="index-layout"><div class="index-library"><input id="index-search" type="search" placeholder="SEARCH SIGNALS" aria-label="Search songs, artists and albums"><div id="list-container" class="list-container"></div></div><details id="index-preview-toggle" open><summary>SELECTED SIGNAL</summary><div id="index-preview"></div></details></div></div></section>
-        <section id="room-equalizer" class="room room-panel eq-command-room"><div class="eq-room-card"><div class="calibration-title">EQUALIZER</div><div class="eq-fader-deck"><div class="eq-scale"><span>+12</span><span>+6</span><span>0</span><span>−6</span><span>−12</span></div><div class="eq-bands"><label><span>32</span><em class="eq-band-value">0 dB</em><input data-band="0" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>64</span><em class="eq-band-value">0 dB</em><input data-band="1" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>128</span><em class="eq-band-value">0 dB</em><input data-band="2" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>250</span><em class="eq-band-value">0 dB</em><input data-band="3" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>500</span><em class="eq-band-value">0 dB</em><input data-band="4" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>1K</span><em class="eq-band-value">0 dB</em><input data-band="5" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>2K</span><em class="eq-band-value">0 dB</em><input data-band="6" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>4K</span><em class="eq-band-value">0 dB</em><input data-band="7" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label><label><span>16K</span><em class="eq-band-value">0 dB</em><input data-band="8" type="range" min="-12" max="12" value="0" orient="vertical"><small>Hz</small></label></div></div><div class="calibration-footer"><select id="eq-preset" aria-label="Equalizer preset"><option value="flat">FLAT / NEUTRAL</option><option value="bass">BASS BOOSTER</option><option value="bass-reducer">BASS REDUCER</option><option value="rock">ROCK</option><option value="hard">HARD</option><option value="hiphop">HIP-HOP / RAP</option><option value="edm">ELECTRONIC / DANCE</option><option value="pop">POP</option><option value="vocal">VOCAL BOOSTER</option><option value="custom">CUSTOM</option></select><span id="eq-status" aria-live="polite">FLAT</span><button id="eq-reset" type="button">RESET ↻</button></div></div></section>
-        <section id="room-transmission" class="room transmission-room">
-  <canvas id="tx-light" aria-hidden="true"></canvas>
-  <button id="tx-inbox" type="button" hidden>INBOX</button>
-  <div class="tx-panel">
-    <h2>TRANSMISSION</h2>
-    <div class="transmission-search-block">
-      <label for="transmission-user-search">@</label>
-      <input id="transmission-user-search" placeholder="Search username" aria-label="Search username" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <span id="tx-lock" aria-live="polite"></span>
-      <div id="transmission-user-results" aria-hidden="true"></div>
-    </div>
-    <button type="button" id="transmit-signal-btn">
-      <img id="transmission-track-art" src="assets/logo.png?v=62" alt="">
-      <span><strong id="transmission-track-title">SELECT A SIGNAL</strong><small id="transmission-track-artist">Choose a song</small></span>
-      <i aria-hidden="true">›</i>
-    </button>
-    <div class="tx-message">
-      <textarea rows="1" id="transmission-message" maxlength="280" aria-label="Optional message" placeholder="Add a message"></textarea>
-      <small id="tx-count">0/280</small>
-    </div>
-    <button id="transmit-now-btn" type="button" aria-live="polite">TRANSMIT</button>
-  </div>
-  <div class="transmission-incoming-panel" hidden>
-    <div class="transmission-incoming-head"><span id="transmission-incoming-status">INBOX</span><button type="button" id="tx-close">CLOSE</button></div>
-    <div id="transmission-incoming-list" class="transmission-incoming-list"></div>
-  </div>
+<header><img src="assets/logo.png?v=62" alt="Frequency"><span class="version">V67</span></header>
+<main>
+<section class="panel" aria-labelledby="heading">
+<img class="emblem" src="assets/logo.png?v=62" alt="">
+<h1 id="heading">Signal Offline</h1>
+<div class="rule" aria-hidden="true"></div>
+<div class="timer" aria-label="Countdown to expected restoration">
+<div class="unit"><span id="days" class="number">--</span><span class="label">DAYS</span></div>
+<div class="unit"><span id="hours" class="number">--</span><span class="label">HOURS</span></div>
+<div class="unit"><span id="minutes" class="number">--</span><span class="label">MIN</span></div>
+<div class="unit"><span id="seconds" class="number">--</span><span class="label">SEC</span></div>
+</div>
+<p class="date" id="status">Expected return · January 8, 2027</p>
+<noscript><p class="date">Enable JavaScript to display the live countdown.</p></noscript>
 </section>
-        <section id="room-profile" class="room room-panel"><button id="ov-open" hidden>OVERSEER</button><div class="room-label"><span>05</span> CHAMBERS</div><div class="room-card profile-card"><div class="profile-emblem"><img src="assets/logo.png?v=62" alt="Frequency"></div><div class="panel-heading"><div><span class="micro-label">VAULT OWNER</span><h2 id="profile-title">PRIVATE SESSION</h2></div></div><div id="membership" hidden><span id="ov-star" hidden title="Founder badge">★</span><strong id="vault-number" hidden></strong><span id="member-since"></span></div><p id="profile-status" class="profile-status">Sign in to unlock your private vault and uploads.</p><div class="auth-actions"><button id="edit-username" class="room-action hidden" type="button">CHANGE USERNAME</button><button id="auth-open" class="room-action">ENTER VAULT</button><button id="sign-out" class="room-action hidden">SIGN OUT</button></div></div></section>
-    </main>
-    <footer class="player-dock"><div class="player-track-info"><img id="player-thumb" src="assets/logo.png" alt=""><div><span class="micro-label">PLAYING</span><strong id="player-title">VAULT EMPTY</strong><small id="player-artist">NO SIGNAL</small></div></div><div class="player-center"><div class="wave-wrap" id="waveform-container"><canvas id="waveform-canvas"></canvas><div id="wave-progress" class="wave-progress"></div></div><div class="transport"><span id="current-time">00:00</span><button id="prev-btn" class="transport-btn" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24"><path d="M4 5h3v14H4zM19 5 8 12l11 7z"/></svg></button><button id="play-pause-btn" class="play-btn" aria-label="Play"><span id="play-icon">▶</span></button><button id="next-btn" class="transport-btn" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24"><path d="M17 5h3v14h-3zM5 5l11 7-11 7z"/></svg></button><button id="shuffle-btn" class="transport-btn" aria-label="Shuffle"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="repeat-btn" class="transport-btn" aria-label="Repeat track" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 11V8a4 4 0 0 1 4-4h13m-4-3 4 3-4 3M21 13v3a4 4 0 0 1-4 4H4m4-3-4 3 4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><span id="total-time">00:00</span></div></div><div class="player-status"><button id="volume-btn" class="volume-btn" type="button" aria-label="Mute volume" title="Volume">VOL</button><input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="100" aria-label="Volume"><span class="status-dot"></span><span id="player-status-label">STAND BY</span><span id="site-version" class="micro-label" aria-label="Site version">V65</span></div></footer>
-    <dialog id="upload-dialog" class="vault-dialog"><form id="upload-form" class="dialog-card upload-manager"><button type="button" class="dialog-close" data-close="upload-dialog">×</button><div class="upload-header"><div><span class="micro-label">VAULT INTAKE</span><h2>UPLOAD SIGNALS</h2><p class="dialog-note">Drop multiple songs into the vault, then edit each signal before it is stored.</p></div><span id="upload-count" class="upload-count">0 SIGNALS</span></div><label id="audio-drop-zone" class="audio-drop-zone"><input id="audio-files" name="audio-files" type="file" multiple><span class="drop-icon">＋</span><strong>DRAG &amp; DROP AUDIO HERE</strong><small>or click to choose multiple songs</small></label><div id="upload-queue" class="upload-queue" aria-live="polite"></div><div class="upload-footer"><div id="upload-progress" class="upload-progress"></div><button id="submit-upload" class="room-action" type="submit" disabled>UPLOAD ALL TO VAULT</button></div></form></dialog>
-        <button hidden id="ov-notice"><span id="ov-text"></span> ×</button>
-    <dialog id="ov-gate"><h2 id="ov-reason"></h2><button id="ov-exit">Sign out</button></dialog>
-    <dialog id="ov" aria-label="Overseer">
-      <header><h2>OVERSEER</h2><button id="ov-refresh">Refresh</button><button id="ov-close" aria-label="Close">×</button></header>
-      <div id="ov-status" role="status"></div>
-      <div class="ov-grid">
-        <div>Total users<strong id="ov-total"></strong></div>
-        <div>Storage left<strong id="ov-left"></strong></div>
-        <div>Est. storage / month<strong>$0.00</strong></div>
-        <div>Errors · 30 days<strong id="ov-ec"></strong></div>
-      </div>
-      <small id="ov-space"></small>
-      <h3>Most active</h3><div id="ov-top"></div>
-      <small>Active days in the past 30 days · Eastern time</small>
-      <h3>Vaults</h3><div id="ov-users"></div>
-      <details><summary>Reported errors</summary><div id="ov-errors"></div><small>App reports only. Repeats within 10 seconds are grouped.</small></details>
-      <details><summary>Founder tools</summary>
-        <button id="ov-registration"></button><button id="ov-maintenance"></button>
-        <label for="ov-msg">Announcement</label>
-        <textarea id="ov-msg" maxlength="240" placeholder="Leave blank to clear"></textarea>
-        <button id="ov-post">Update announcement</button>
-        <small>Maintenance pauses member access and new signups. Previously issued links may remain valid. Two legacy buckets are public.</small>
-      </details>
-    </dialog>
-    <dialog id="auth-dialog" class="vault-dialog"><form id="auth-form" class="dialog-card"><button type="button" class="dialog-close" data-close="auth-dialog">×</button><span class="micro-label">PRIVATE ACCESS</span><h2>ENTER FREQUENCY</h2><p class="dialog-note">Use an email and password to access your private vault.</p><label>EMAIL<input id="auth-email" type="email" required></label><label>PASSWORD<input id="auth-password" type="password" required minlength="6"></label><div class="auth-actions"><button id="auth-signin" class="room-action" type="submit">SIGN IN</button><button id="auth-signup" class="room-action secondary" type="button">CREATE VAULT</button></div><div id="auth-message" class="upload-progress"></div></form></dialog>
-    <dialog id="username-dialog" class="vault-dialog"><form id="username-form" class="dialog-card"><button type="button" class="dialog-close" data-close="username-dialog">×</button><span class="micro-label">IDENTITY // FREQUENCY STATION</span><h2>CHANGE USERNAME</h2><p class="dialog-note">Your username is how other Frequency stations find you for signal transmissions.</p><label>USERNAME<div class="username-input-wrap"><span>@</span><input id="username-input" type="text" autocomplete="off" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="YOURNAME" required></div></label><div id="username-message" class="upload-progress"></div><div class="auth-actions"><button class="room-action" type="submit">SAVE USERNAME</button></div></form></dialog>
-    <script type="module" src="js/frequency-app.js?v=73"></script>
-    <script type="module" src="js/eq-visualizer.js?v=2"></script>
-    <script type="module" src="js/eq-presets.js?v=3"></script>
-    <script type="module" src="js/mobile-enhancements.js?v=5"></script>
-    <dialog id="share-dialog" aria-label="Share song card">
-        <button type="button" data-close="share-dialog" aria-label="Close preview">×</button>
-        <div id="card-mode" role="group" aria-label="Card format"><button type="button" aria-pressed="true">PHOTO</button><button type="button" aria-pressed="false">VIDEO</button></div>
-        <img id="share-image" hidden alt="">
-        <video hidden playsinline controls id="card-film" aria-label="Finished music clip"></video>
-        <div hidden id="clip-editor">
-            <label for="clip-start">CLIP <output id="clip-time"></output></label>
-            <input id="clip-start" type="range" min="0" step="0.1" value="0" aria-label="Clip start">
-            <div><button type="button" id="listen-clip">LISTEN</button><button type="button" id="make-clip">CREATE MP4</button></div>
-        </div>
-        <p id="share-feedback" role="status"></p>
-        <div class="share-actions">
-            <button id="share-native" type="button" hidden>SHARE</button>
-            <a id="share-save" hidden download="Frequency.png">SAVE</a>
-        </div>
-    </dialog>
-    <dialog id="transmission-dialog" class="vault-dialog"><form id="transmission-form" class="dialog-card transmission-picker"><button type="button" class="dialog-close" data-close="transmission-dialog">×</button><div class="upload-header"><div><span class="micro-label">OUTGOING // PRIVATE SIGNAL</span><h2>SELECT A SIGNAL</h2><p class="dialog-note">Choose a song to load into the console.</p></div></div><div class="transmission-picker-destination"><span class="micro-label">DESTINATION</span><strong id="transmission-picker-destination">@WAITING</strong></div><div class="transmission-picker-label"><span class="micro-label">SELECT SIGNAL</span></div><div id="transmission-track-list" class="transmission-track-list"></div></form></dialog>
+</main>
+<footer>FREQUENCY</footer>
+<script>
+"use strict";
+const target = Date.parse("2027-01-08T00:00:00-05:00");
+const fields = ["days","hours","minutes","seconds"].map(id=>document.getElementById(id));
+function tick(){
+  const remaining = Math.max(0,Math.ceil((target-Date.now())/1000));
+  const values = [Math.floor(remaining/86400),Math.floor(remaining%86400/3600),Math.floor(remaining%3600/60),remaining%60];
+  fields.forEach((node,i)=>{node.textContent=String(values[i]).padStart(2,"0");});
+  if(remaining===0){
+    document.getElementById("heading").textContent="Signal Pending";
+    document.getElementById("status").textContent="Awaiting confirmed service restoration.";
+  }
+}
+tick();
+setInterval(tick,1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
+</script>
 </body>
 </html>
