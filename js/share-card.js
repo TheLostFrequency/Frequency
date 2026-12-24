@@ -139,7 +139,7 @@ async function render(track, signedUrl) {
     const [frame,cover,logo] = await Promise.all([
         loadImage('assets/share-frame.webp'),
         artwork(track,signedUrl),
-        track.cover_path ? null : loadImage('assets/logo.png?v=68'),
+        track.cover_path ? null : loadImage('assets/logo.png?v=69'),
         document.fonts.load('100px "Ethnocentric Rg"').catch(()=>[])
     ]);
     const canvas=document.createElement('canvas');
