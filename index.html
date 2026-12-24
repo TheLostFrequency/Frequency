@@ -14,13 +14,13 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 48%,#24090b 0%,#100708 27%,#050505 63%,#030303 100%);color:var(--silver);font-family:Arial,Helvetica,sans-serif;letter-spacing:.03em}
 header{padding:calc(18px + env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 12px max(22px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
-header img{width:27px;height:27px;object-fit:contain}
+header img{width:27px;height:27px;object-fit:contain;mix-blend-mode:lighten}
 .version{font:700 10px/1 Arial,sans-serif;color:var(--red);letter-spacing:.19em}
-main{position:relative;isolation:isolate;display:grid;place-items:center;align-content:center;padding:32px max(20px,env(safe-area-inset-right)) 48px max(20px,env(safe-area-inset-left));min-width:0;text-align:center}
+main{position:relative;display:grid;place-items:center;align-content:center;padding:32px max(20px,env(safe-area-inset-right)) 48px max(20px,env(safe-area-inset-left));min-width:0;text-align:center}
 .panel{width:min(100%,620px);position:relative;padding:32px 0 30px}
 .panel:before,.panel:after{position:absolute;content:"";width:48px;height:48px;border-color:#6d2224;border-style:solid;pointer-events:none}
 .panel:before{top:0;left:0;border-width:1px 0 0 1px}.panel:after{right:0;bottom:0;border-width:0 1px 1px 0}
-.emblem{width:clamp(92px,25vw,142px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 24px #aa1c2438);margin:0 auto 24px;display:block}
+.emblem{mix-blend-mode:lighten;width:clamp(92px,25vw,142px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 24px #aa1c2438);margin:0 auto 24px;display:block}
 h1{font-size:clamp(22px,5.7vw,36px);font-weight:800;letter-spacing:.13em;line-height:1.2;margin:0;text-transform:uppercase}
 .rule{width:64px;height:1px;margin:20px auto 28px;background:var(--red);box-shadow:0 0 12px #e1393c99}
 .timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,2vw,14px);margin:0 auto;width:min(100%,540px)}
@@ -34,10 +34,10 @@ footer{padding:12px 16px calc(20px + env(safe-area-inset-bottom));text-align:cen
 </style>
 </head>
 <body>
-<header><img src="assets/logo.png?v=62" alt="Frequency"><span class="version">V67</span></header>
+<header><img src="assets/logo.png?v=68" alt="Frequency"><span class="version">V68</span></header>
 <main>
 <section class="panel" aria-labelledby="heading">
-<img class="emblem" src="assets/logo.png?v=62" alt="">
+<img class="emblem" src="assets/logo.png?v=68" alt="">
 <h1 id="heading">Signal Offline</h1>
 <div class="rule" aria-hidden="true"></div>
 <div class="timer" aria-label="Countdown to expected restoration">

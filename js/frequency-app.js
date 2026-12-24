@@ -94,14 +94,14 @@ async function hydrateCovers(tracks) {
         hydrated.push(...await Promise.all(tracks.slice(i, i + 8).map(async track => ({
             ...track,
             _coverUrl: track.cover_path
-                ? (await signedUrl('covers', track.cover_path)) || 'assets/logo.png'
-                : 'assets/logo.png'
+                ? (await signedUrl('covers', track.cover_path)) || 'assets/logo.png?v=68'
+                : 'assets/logo.png?v=68'
         }))));
     }
     return hydrated;
 }
 
-const cover = track => track?._coverUrl || 'assets/logo.png';
+const cover = track => track?._coverUrl || 'assets/logo.png?v=68';
 
 
 function toast(message) {
@@ -310,7 +310,7 @@ function syncTransmissionDestination() {
     $('tx-lock').textContent = transmissionRecipientId ? 'LOCKED' : '';
 }
 
-$("transmission-track-art").onerror = function () { this.onerror = null; this.src = "assets/logo.png?v=62"; };
+$("transmission-track-art").onerror = function () { this.onerror = null; this.src = "assets/logo.png?v=68"; };
 const txMessage = $('transmission-message');
 const txSend = $('transmit-now-btn');
 const txInbox = $('tx-inbox');
@@ -331,7 +331,7 @@ function renderTransmissionTracks() {
 
     list.innerHTML = playlist.map((track, index) =>
         '<button type="button" class="transmission-track-option ' + (transmissionTrack?.id === track.id ? 'selected' : '') + '" data-track-index="' + index + '">' +
-        '<img src="' + esc(track._coverUrl || 'assets/logo.png?v=62') + '" alt="">' +
+        '<img src="' + esc(track._coverUrl || 'assets/logo.png?v=68') + '" alt="">' +
         '<span><strong>' + esc(track.title || 'Untitled') + '</strong><small>' + esc(track.artist || 'Unknown Artist') + '</small></span>' +
         '<em>' + (transmissionTrack?.id === track.id ? 'SELECTED' : 'SELECT') + '</em></button>'
     ).join('');
@@ -342,7 +342,7 @@ function renderTransmissionTracks() {
             $('transmission-track-title').textContent = transmissionTrack?.title || 'SELECT A SIGNAL';
             $('transmission-track-artist').textContent = transmissionTrack?.artist || 'NO MUSIC SELECTED';
             const art = $('transmission-track-art');
-            if (art) art.src = transmissionTrack?._coverUrl || 'assets/logo.png?v=62';
+            if (art) art.src = transmissionTrack?._coverUrl || 'assets/logo.png?v=68';
             $('transmit-signal-btn').setAttribute('aria-label', 'Change signal: ' + transmissionTrack.title);
             renderTransmissionTracks();
             $('transmission-dialog').close();
@@ -574,7 +574,7 @@ async function playReceivedTransmission(item) {
         title: item.title || 'Untitled',
         artist: item.artist || 'Unknown Artist',
         album: item.album || 'Frequency',
-        artwork: item.cover_path ? ((await signedUrl('covers', item.cover_path)) || 'assets/logo.png') : 'assets/logo.png'
+        artwork: item.cover_path ? ((await signedUrl('covers', item.cover_path)) || 'assets/logo.png?v=68') : 'assets/logo.png?v=68'
     });
 
     try {
@@ -603,7 +603,7 @@ async function showTransmissionAlert(item) {
     $('transmission-alert-from').textContent = 'FROM @' + (item._senderUsername || 'UNKNOWN STATION');
     $('transmission-alert-title').textContent = item.title || 'UNTITLED SIGNAL';
     $('transmission-alert-artist').textContent = item.artist || 'UNKNOWN ARTIST';
-    $('tx-alert-art').src = 'assets/logo.png?v=62';
+    $('tx-alert-art').src = 'assets/logo.png?v=68';
     if (item.cover_path) signedUrl('covers', item.cover_path).then(url => {
         if (url && transmissionAlertItem === item) $('tx-alert-art').src = url;
     }).catch(() => {});
@@ -677,7 +677,7 @@ async function loadIncomingTransmissions() {
     container.innerHTML = data.map(item => {
         const sender = names[item.sender_id] || 'UNKNOWN STATION';
         return '<article class="transmission-incoming-item unread" data-transmission-id="' + esc(item.id) + '">' +
-            '<div class="transmission-incoming-art"><img src="' + esc(artUrls[item.id] || 'assets/logo.png') + '" alt=""></div>' +
+            '<div class="transmission-incoming-art"><img src="' + esc(artUrls[item.id] || 'assets/logo.png?v=68') + '" alt=""></div>' +
             '<div class="transmission-incoming-copy"><span class="micro-label">INCOMING SIGNAL</span>' +
             '<strong>' + esc(item.title || 'UNTITLED SIGNAL') + '</strong><small>' + esc(item.artist || 'UNKNOWN ARTIST') + ' // FROM @' + esc(sender) + '</small>' +
             (item.message ? '<p>' + esc(item.message) + '</p>' : '') + '</div>' +
@@ -961,7 +961,7 @@ async function load() {
 
     // Make the music list usable immediately. Cover art and receiver polling
     // are secondary work and must not block the first playable signal.
-    playlist = (data || []).map(track => ({ ...track, _coverUrl: 'assets/logo.png' }));
+    playlist = (data || []).map(track => ({ ...track, _coverUrl: 'assets/logo.png?v=68' }));
     currentIndex = Math.min(currentIndex, Math.max(0, playlist.length - 1));
 
     if (playlist.length) {
@@ -1005,8 +1005,8 @@ function renderEmpty() {
     if ($('share-dialog').open) $('share-dialog').close();
     playlist = [];
     currentIndex = 0;
-    $('current-album-art').src = 'assets/logo.png';
-    $('player-thumb').src = 'assets/logo.png';
+    $('current-album-art').src = 'assets/logo.png?v=68';
+    $('player-thumb').src = 'assets/logo.png?v=68';
     $('hero-title').textContent = 'VAULT EMPTY';
     $('hero-artist').textContent = authUser ? 'UPLOAD A SIGNAL' : 'ENTER YOUR VAULT';
     $('player-title').textContent = 'VAULT EMPTY';
@@ -1379,7 +1379,7 @@ function renderUploadQueue() {
     $('submit-upload').disabled = !uploadQueue.length;
     queue.innerHTML = uploadQueue.length ? uploadQueue.map(item => {
         return '<article class="upload-item" data-upload-id="' + item.id + '">' +
-            '<div class="upload-art-wrap"><img class="upload-art" src="' + esc(item.coverUrl || 'assets/logo.png') + '" alt=""><label class="cover-change" title="Change cover"><span>ART</span><input class="cover-input" type="file" accept="image/*" data-upload-id="' + item.id + '"></label></div>' +
+            '<div class="upload-art-wrap"><img class="upload-art" src="' + esc(item.coverUrl || 'assets/logo.png?v=68') + '" alt=""><label class="cover-change" title="Change cover"><span>ART</span><input class="cover-input" type="file" accept="image/*" data-upload-id="' + item.id + '"></label></div>' +
             '<div class="upload-file-meta"><strong>' + esc(item.audioFile.name) + '</strong><small>' + formatFileSize(item.audioFile.size) + '</small></div>' +
             '<div class="upload-fields">' +
                 '<label>TITLE<input data-field="title" data-upload-id="' + item.id + '" value="' + esc(item.title) + '" required></label>' +
